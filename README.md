@@ -2,7 +2,7 @@
 
 **roadtoycmu** · RTY Buildathon #2 · **Track 02 · Research**
 
-> **Live link:** _deploying (Streamlit Community Cloud)_ · **Demo video:** _coming_ · **One-page report:** [REPORT.md](REPORT.md)
+> **Live link:** https://wheresthepartytonight.streamlit.app/ · **Demo video:** _coming_ · **One-page report:** [REPORT.md](REPORT.md)
 
 **What it does, in one line:** Oz asks a real AI shopping agent (Gemini + Google Search) what running shoes to buy in India, finds the brands it *shortlists but doesn't pick*, then runs controlled experiments to find **which single change (price, returns, reviews, delivery) would flip the pick**.
 
