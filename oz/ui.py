@@ -167,7 +167,7 @@ Every number is sourced, re-checked and bias-tested.</div>
 <div class="oz-tile"><div class="oz-num">01 · ASK</div><h5>Probe real AI answers</h5><p>Real shopper questions (budget,
 use-case, comparison, gift) go to Gemini with live Google Search. We save every shortlist, reason and source.</p></div>
 <div class="oz-tile"><div class="oz-num">02 · READ</div><h5>Shortlist vs pick</h5><p>Answers become structured data,
-checked against the raw text. Each reason is labelled (price, cushioning, reviews and so on) and checked by a human.</p></div>
+checked against the raw text. Each answer also says why its top pick beats the runner-up; those reasons are labelled (price, cushioning, durability and so on) and checked by a human.</p></div>
 <div class="oz-tile"><div class="oz-num">03 · TEST</div><h5>What flips the pick</h5><p>Your product vs the usual winner.
 We change one thing at a time, shuffle the order, run it 20 times and report confidence intervals.</p></div>
 <div class="oz-tile"><div class="oz-num">04 · TRUST</div><h5>Verify &amp; guard</h5><p>Reruns flag unstable results as

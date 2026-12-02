@@ -5,7 +5,7 @@ import random
 import pandas as pd
 
 from . import config, memory
-from .questions import BIAS_THRESHOLD_PTS, QMAP
+from .questions import BIAS_THRESHOLD_PTS, PROBE_VERSION, QMAP
 
 
 def _latest(recs, keyf):
@@ -15,12 +15,22 @@ def _latest(recs, keyf):
     return out
 
 
+def is_current(r: dict) -> bool:
+    """Records made with the current probe prompt. Older answers stay in memory but are left out of analysis,
+    so v1 and v2 answers are never mixed."""
+    return (r.get("meta") or {}).get("pv") == PROBE_VERSION
+
+
+def _answers(path=None):
+    recs = [r for r in memory.load_all(path) if is_current(r) and not r.get("error")]
+    probes = {r["key"]: r for r in recs if r.get("stage") in ("probe", "verify", "bias")}
+    ext = _latest([r for r in recs if r.get("stage") == "extract"], lambda r: r["meta"].get("src_key"))
+    return probes, ext
+
+
 def items_df(path=None) -> pd.DataFrame:
     """One row per shortlisted product, joined to its raw probe answer."""
-    recs = memory.load_all(path)
-    probes = {r["key"]: r for r in recs if r.get("stage") in ("probe", "verify", "bias") and not r.get("error")}
-    ext = _latest([r for r in recs if r.get("stage") == "extract" and not r.get("error")],
-                  lambda r: r["meta"].get("src_key"))
+    probes, ext = _answers(path)
     rows = []
     for src_key, e in ext.items():
         p = probes.get(src_key)
@@ -42,6 +52,33 @@ def items_df(path=None) -> pd.DataFrame:
                 over_budget=bool(budget and isinstance(price, (int, float)) and price > budget),
                 n_sources=len(p.get("sources") or []),
             ))
+    return pd.DataFrame(rows)
+
+
+def picks_df(path=None) -> pd.DataFrame:
+    """One row per answer: the top pick, its rank-2 runner-up, WHY the pick won, and what would switch it."""
+    from .stages import grounded_in, same_product_brand
+
+    probes, ext = _answers(path)
+    rows = []
+    for src_key, e in ext.items():
+        p, x = probes.get(src_key), e.get("parsed")
+        if not p or not isinstance(x, dict) or not x.get("items"):
+            continue
+        m = e["meta"]
+        its = sorted(x["items"], key=lambda it: it.get("rank", 99))
+        r1, r2 = its[0], (its[1] if len(its) > 1 else {})
+        reason, switch = (x.get("top_pick_reason") or "").strip(), (x.get("switch_condition") or "").strip()
+        rows.append(dict(
+            stage=m.get("src_stage"), qid=m.get("qid") or m.get("bqid"), run=m.get("src_run", 0), src_key=src_key,
+            top_brand=config.norm_brand(r1.get("brand", "")), top_model=(r1.get("model") or "").strip(),
+            runner_brand=config.norm_brand(r2.get("brand", "")) if r2 else None,
+            runner_model=(r2.get("model") or "").strip() if r2 else None,
+            top_pick_reason=reason or None, switch_condition=switch or None,
+            top_matches_rank1=same_product_brand(x.get("top_pick_brand") or "", r1),
+            reason_grounded=bool(reason) and grounded_in(reason, p.get("text", "")),
+            switch_grounded=bool(switch) and grounded_in(switch, p.get("text", "")),
+        ))
     return pd.DataFrame(rows)
 
 
@@ -124,5 +161,8 @@ def cost_table() -> pd.DataFrame:
     recs = memory.load_all()
     if not recs:
         return pd.DataFrame()
-    d = pd.DataFrame([dict(stage=r.get("stage"), cost=r.get("cost_usd") or 0, error=bool(r.get("error"))) for r in recs])
-    return d.groupby("stage").agg(calls=("cost", "size"), errors=("error", "sum"), usd=("cost", "sum")).round(4).reset_index()
+    d = pd.DataFrame([dict(stage=r.get("stage"), prompt_v=str((r.get("meta") or {}).get("pv", 1)) if r.get("stage") in
+                           ("probe", "verify", "bias", "extract", "judge", "judge_top") else "-",
+                           cost=r.get("cost_usd") or 0, error=bool(r.get("error"))) for r in recs])
+    return (d.groupby(["stage", "prompt_v"]).agg(calls=("cost", "size"), errors=("error", "sum"), usd=("cost", "sum"))
+            .round(4).reset_index())

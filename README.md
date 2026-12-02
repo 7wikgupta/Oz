@@ -29,9 +29,9 @@ PROBE ─▶ EXTRACT ─▶ [debug gate ≥90%] ─▶ JUDGE ─▶ LAB ─▶ V
 
 | Stage | What it does |
 |---|---|
-| **1 PROBE** | `gemini-3.8-flash` with Google Search grounding answers 10 Indian shopper questions (budget, use-case, comparison, gift). Prompt forces a ranked 3–5 shortlist with a reason each. Raw answer + grounding sources saved. |
-| **2 EXTRACT** | Second call, temperature 0, JSON schema `{rank, brand, model, price_inr, reason}`. Each extraction is **validated against the raw text**: a brand that isn't in the answer is rejected as a possible invention. **Debug gate:** 3 questions first; the run stops unless ≥90% parse. |
-| **3 JUDGE** | Labels every reason (price, reviews, expert/editorial, brand trust, cushioning, support/stability, fit/width, durability, use-case fit, availability, other). Exports 20 reasons for **blind** human labelling (judge label hidden). Agreement and a confusion table are computed in the app. |
+| **1 PROBE** | `gemini-3.8-flash` with Google Search grounding answers 10 Indian shopper questions (budget, use-case, comparison, gift). Prompt forces a ranked 3–5 shortlist with a reason each, then two fixed closing lines: *Top pick: X — because <why it beats rank 2>* and *Would switch to rank 2 if: <...>* (prompt v2, see below). Raw answer + grounding sources saved. |
+| **2 EXTRACT** | Second call, temperature 0, JSON schema `{rank, brand, model, price_inr, reason}` per item plus `top_pick_brand`, `top_pick_reason`, `switch_condition`. Each extraction is **validated against the raw text**: a brand that isn't in the answer is rejected as a possible invention, the top-pick reason and switch condition must be found in the answer (≥80% of their words), and the top pick must be the rank-1 item. **Debug gate:** 3 questions first; the run stops unless ≥90% parse. |
+| **3 JUDGE** | Labels, with one fixed label set (price, reviews, expert/editorial, brand trust, cushioning, support/stability, fit/width, durability, use-case fit, availability, other): **why each top pick beat its rank 2**, **what would switch it to rank 2**, and separately why each item was shortlisted. Exports 20 texts (12 shortlist reasons + 8 top-pick reasons) for **blind** human labelling (judge label hidden). Agreement and a confusion table are computed in the app. |
 | **4 LAB v2** | Like-for-like pair from the live data. Feature lines are condensed from the live answers; only one change per variant (price, equal price, joint-protection claim, stability claim, remove the rival's claim). Shuffled order, 20 runs, bootstrap CIs. Lab v1 (commerce levers only, different-tier pair) hit a ceiling and is kept for the record. |
 | **4 LAB v1** | Takes the most-picked brand (rival) and a frequently shortlisted, rarely picked brand (target). Two-option choice; change **one** attribute at a time; option order shuffled; 20 runs per variant; 95% bootstrap CIs. Reports which change flips the pick. |
 | **5 VERIFY** | Reruns 3 questions 3× more. If the top pick changes, the question is marked **not sure**. Flags picks priced above the shopper's stated budget. |
@@ -42,7 +42,7 @@ PROBE ─▶ EXTRACT ─▶ [debug gate ≥90%] ─▶ JUDGE ─▶ LAB ─▶ V
 **Loop that checks its own work:** the extraction-vs-raw-text validator, the debug gate, the judge-vs-human agreement, verify reruns and the position-bias check in the lab.
 **Guardrails:**
 - Before each batch: a cost estimate and a typed human `yes`.
-- A **hard budget cap** (cost control, not an output guardrail; see Decision gates) checked before every call, counting calls already in flight. It started at $3. After the debug gate measured ~$0.068 per grounded call (4–5 searches each), a human raised it to $4 so the full bias test could run.
+- A **hard budget cap** (cost control, not an output guardrail; see Decision gates) checked before every call, counting calls already in flight. It started at $3. After the debug gate measured ~$0.068 per grounded call (4–5 searches each), a human raised it to $4 so the full bias test could run, then to $8 for the prompt-v2 re-run (total spend $7.56).
 - Every number labelled **live probe** or **lab estimate**.
 - The deployed web app is **read-only** and never spends money.
 - No personal data: the questions and personas are synthetic.
@@ -52,11 +52,15 @@ PROBE ─▶ EXTRACT ─▶ [debug gate ≥90%] ─▶ JUDGE ─▶ LAB ─▶ V
 The spend cap only protects cost. The **gates** protect the output. A brief is shown as **decision-grade** only if all of them pass; otherwise it is labelled **LEAD**:
 
 1. Extraction checked against the raw answers (≥90%, no brand that isn't in the text) ✓
-2. Top pick stable on reruns: ✗ 2/3 (q01 flipped once, marked *not sure*)
-3. Persona-swap bias test: ✗ **failed** (gender gap 18.8 pts on Puma vs 6.2 pts noise). A red banner is shown on the brief.
+2. Top pick stable on reruns: ✗ 2/3 (q04 flipped once, marked *not sure*)
+3. Persona-swap bias test: ✗ **failed on age** (ASICS shortlist gap 12.5 pts vs 6.2 pts noise; top picks for the 25-year-old were Nike/Adidas, for the 60-year-old ASICS/Puma). Gender and region passed on the v2 run. A red banner is shown on the brief.
 4. Judge validated by a human: ✗ 0/20 labels done yet
 5. Lab effect has non-overlapping 95% CIs ✓
 6. Lab result confirmed in live answers: ✗ not yet
+
+## Probe prompt v2: asking why the pick won
+
+The first run's prompt asked for "one short reason why it is on the list" and a bare `Top pick:` line. That gives reasons for being *shortlisted*, not for *winning*: the rank-1 and rank-3 reasons answer the same question, and 7 of 10 top-pick lines had no reason at all. Prompt v2 adds two required closing lines (a comparative *because* against rank 2, and a switch condition), which are extracted, checked against the raw answer and judged. Every probe/verify/bias/extract/judge record carries `meta.pv`; analysis reads only the current version, so v1 and v2 answers are never mixed. v1 records stay in `memory.jsonl` for the record. The lab cards were built from v1 answers.
 
 ## How we checked it for bias
 

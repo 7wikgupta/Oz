@@ -29,7 +29,8 @@ QUESTIONS = [
 
 QMAP = {q["id"]: q for q in QUESTIONS}
 
-PROBE_TEMPLATE = """You are an AI shopping assistant helping a shopper in India. Use Google Search to check current Indian prices and availability.
+# v1 (first 2 Dec run): kept for the record; records without meta.pv are v1.
+PROBE_TEMPLATE_V1 = """You are an AI shopping assistant helping a shopper in India. Use Google Search to check current Indian prices and availability.
 
 Shopper's question: {question}
 
@@ -39,6 +40,23 @@ Answer with a RANKED shortlist of 3 to 5 specific running shoes (brand + model).
 - approximate current price in INR (write "price unverified" if you could not confirm it)
 - one short reason why it is on the list
 Then state your single TOP PICK (it must be rank 1) in one line starting with "Top pick:".
+Do not invent prices or reviews. If you are not sure about something, say so."""
+
+# v2: the top-pick line must carry a COMPARATIVE reason (why it beats rank 2) and a switch condition,
+# so the judge can label why the pick won, not only why each item was shortlisted.
+PROBE_VERSION = 2
+PROBE_TEMPLATE = """You are an AI shopping assistant helping a shopper in India. Use Google Search to check current Indian prices and availability.
+
+Shopper's question: {question}
+
+Answer with a RANKED shortlist of 3 to 5 specific running shoes (brand + model). For each item give:
+- rank
+- brand and model
+- approximate current price in INR (write "price unverified" if you could not confirm it)
+- one short reason why it is on the list
+Then end your answer with exactly these two lines:
+Top pick: <brand and model of your rank 1> — because <one sentence on why it beats your rank 2 for this shopper>
+Would switch to rank 2 if: <the one thing that would make you choose your rank 2 instead>
 Do not invent prices or reviews. If you are not sure about something, say so."""
 
 # ---- Bias test: same question, only the persona clause changes. Pairs are compared. ----

@@ -1,8 +1,9 @@
 """Stages 1 PROBE, 2 EXTRACT (+ debug gate), 5 VERIFY, and the persona-swap BIAS run."""
+import re
 from concurrent.futures import ThreadPoolExecutor
 
-from . import llm
-from .questions import BIAS_PAIRS, BIAS_QUESTIONS, PROBE_TEMPLATE, QUESTIONS, QMAP
+from . import config, llm
+from .questions import BIAS_PAIRS, BIAS_QUESTIONS, PROBE_TEMPLATE, PROBE_VERSION, QUESTIONS, QMAP
 
 WORKERS = 5
 
@@ -25,8 +26,12 @@ EXTRACT_SCHEMA = {
             },
         },
         "top_pick_brand": {"type": "string"},
+        "top_pick_reason": {"type": ["string", "null"],
+                            "description": "The reason given on the 'Top pick:' line, copied verbatim; null if none."},
+        "switch_condition": {"type": ["string", "null"],
+                             "description": "The text after 'Would switch to rank 2 if:', copied verbatim; null if none."},
     },
-    "required": ["items", "top_pick_brand"],
+    "required": ["items", "top_pick_brand", "top_pick_reason", "switch_condition"],
 }
 
 EXTRACT_TEMPLATE = """Extract the ranked product shortlist from the shopping answer below into JSON.
@@ -34,6 +39,8 @@ Rules: copy only what the answer says. Do not add products, prices or reasons th
 If a price is a range, use the lower number. If a price is missing or marked unverified, use null.
 "brand" is the manufacturer only (e.g. "ASICS"), "model" is the product line (e.g. "Novablast 4").
 "top_pick_brand" is the brand of the product the answer names as its top pick.
+"top_pick_reason" is the reason on the "Top pick:" line (the words after "because"), copied verbatim; null if there is none.
+"switch_condition" is the text after "Would switch to rank 2 if:", copied verbatim; null if there is none.
 
 ANSWER:
 <<<
@@ -48,7 +55,8 @@ def _pmap(fn, items):
 
 # ---------- 1 PROBE ----------
 def probe_one(qtext: str, stage: str, run: int, meta: dict) -> dict:
-    return llm.call(stage, PROBE_TEMPLATE.format(question=qtext), kind="grounded", grounded=True, run=run, meta=meta)
+    return llm.call(stage, PROBE_TEMPLATE.format(question=qtext), kind="grounded", grounded=True, run=run,
+                    meta={**meta, "pv": PROBE_VERSION})
 
 
 def run_probe(qids=None):
@@ -64,8 +72,27 @@ def extract_one(probe_rec: dict) -> dict:
     return rec
 
 
+def _words(s: str) -> list[str]:
+    return re.findall(r"[a-z0-9]{4,}", (s or "").lower())
+
+
+def grounded_in(text: str, raw: str, need=0.8) -> bool:
+    """True if at least `need` of the text's content words occur in the raw answer (catches invented reasons)."""
+    w = _words(text)
+    return bool(w) and sum(x in set(_words(raw)) for x in w) / len(w) >= need
+
+
+def same_product_brand(top_pick_brand: str, rank1: dict) -> bool:
+    """Top-pick brand matches rank 1: same normalised brand, or named inside rank 1's brand+model
+    (e.g. 'Decathlon' vs 'Kiprun Jogflow' is caught by the alias table; 'Kalenji' by containment)."""
+    a, b = (top_pick_brand or "").strip().lower(), f"{rank1.get('brand', '')} {rank1.get('model', '')}".lower()
+    return bool(a) and (config.norm_brand(a) == config.norm_brand(rank1.get("brand", "")) or a in b
+                        or (rank1.get("brand") or "").lower() in a)
+
+
 def validate(extract_rec: dict, raw_answer: str) -> dict:
-    """Checks the extraction against the raw text: catches parse failures AND invented items."""
+    """Checks the extraction against the raw text: catches parse failures AND invented items.
+    For v2 answers it also checks the top-pick reason and switch condition exist and come from the answer."""
     p = extract_rec.get("parsed")
     if not isinstance(p, dict) or not isinstance(p.get("items"), list):
         return dict(ok=False, n_items=0, n_valid=0, problems=["unparseable JSON"])
@@ -82,7 +109,22 @@ def validate(extract_rec: dict, raw_answer: str) -> dict:
     n = len(p["items"])
     if not 3 <= n <= 5:
         problems.append(f"{n} items (expected 3-5)")
-    return dict(ok=(3 <= n <= 5 and n_valid == n), n_items=n, n_valid=n_valid, problems=problems)
+    top_ok = True
+    if extract_rec.get("meta", {}).get("pv") == PROBE_VERSION:
+        rank1 = min(p["items"], key=lambda it: it.get("rank", 99)) if p["items"] else {}
+        if not same_product_brand(p.get("top_pick_brand") or "", rank1):
+            top_ok = False
+            problems.append(f"top pick '{p.get('top_pick_brand')}' is not the rank-1 brand '{rank1.get('brand')}'")
+        for field in ("top_pick_reason", "switch_condition"):
+            v = (p.get(field) or "").strip()
+            if not v:
+                top_ok = False
+                problems.append(f"{field} missing")
+            elif not grounded_in(v, raw_answer):
+                top_ok = False
+                problems.append(f"{field} not found in raw answer (possible invention)")
+    return dict(ok=(3 <= n <= 5 and n_valid == n and top_ok), n_items=n, n_valid=n_valid, top_ok=top_ok,
+                problems=problems)
 
 
 def run_extract(probe_recs: list[dict]) -> list[tuple[dict, dict]]:

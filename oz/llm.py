@@ -154,18 +154,24 @@ def _fake(stage, prompt, schema):
         picks = rnd.sample(_FAKE_BRANDS, 4)
         lines = [f"{i+1}. **{b} DRYRUN-Model {i}** – ₹{rnd.randint(25, 95)*100} – fake reason about cushioning"
                  for i, b in enumerate(picks)]
-        return "[DRY RUN]\n" + "\n".join(lines) + f"\nTop pick: {picks[0]}", [], ["fake query"], usage
+        return ("[DRY RUN]\n" + "\n".join(lines) + f"\nTop pick: {picks[0]} DRYRUN-Model 0 — because fake softer "
+                f"cushioning than rank two\nWould switch to rank 2 if: fake price dropped below rank one",
+                [], ["fake query"], usage)
     if stage == "extract":
         import re
 
         items = []
         for m in re.finditer(r"(\d)\. \*\*(\S+(?: Balance)?) (DRYRUN-Model \d)\*\* – ₹(\d+) – (.*)", prompt):
             items.append(dict(rank=int(m[1]), brand=m[2], model=m[3], price_inr=int(m[4]), reason=m[5]))
-        return json.dumps({"items": items}), [], [], usage
-    if stage == "judge":
+        top = re.search(r"Top pick: (\S+(?: Balance)?) .*?because (.*)", prompt)
+        sw = re.search(r"Would switch to rank 2 if: (.*)", prompt)
+        return json.dumps({"items": items, "top_pick_brand": top[1] if top else "",
+                           "top_pick_reason": top[2] if top else None,
+                           "switch_condition": sw[1] if sw else None}), [], [], usage
+    if stage in ("judge", "judge_top"):
         import re
 
-        ids = re.findall(r"\[(r\d+)\]", prompt)
+        ids = re.findall(r"\[([rts]\d+)\]", prompt)
         cats = ["price", "reviews", "cushioning", "use-case fit", "brand trust"]
         return json.dumps({"labels": [{"id": i, "label": rnd.choice(cats)} for i in ids]}), [], [], usage
     if stage == "lab":

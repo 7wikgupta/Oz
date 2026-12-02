@@ -56,14 +56,24 @@ def cmd_bias(a):
 def cmd_judge(a):
     from . import judge
 
-    d = judge.reasons_frame(analysis.items_df())
-    n = (len(d) + 24) // 25
-    if batch.confirm(f"JUDGE: label {len(d)} reasons", n, "judge", False, a.yes):
-        d = judge.run_judge(analysis.items_df())
-        if not judge.HAND_SHEET.exists():
-            judge.export_hand_sheet(d)
+    items, picks = analysis.items_df(), analysis.picks_df()
+    d = judge.reasons_frame(items)
+    n = (len(d) + 24) // 25 + 2
+    if batch.confirm(f"JUDGE: label {len(d)} shortlist reasons + {len(judge.top_frame(picks))} top-pick reasons "
+                     "and switch conditions", n, "judge", False, a.yes):
+        d = judge.run_judge(items)
+        t = judge.run_judge_top(picks)
+        import pandas as pd
+
+        labelled = judge.HAND_SHEET.exists() and pd.read_csv(judge.HAND_SHEET).human_label.notna().any()
+        if labelled:
+            print(f"    kept {judge.HAND_SHEET}: it already has human labels")
+        else:  # (re)export so the ids refer to the current prompt's answers
+            judge.export_hand_sheet(items, picks)
             print(f"    blind hand-label sheet: {judge.HAND_SHEET} (judge labels hidden)")
-        print(d.judge_label.value_counts().to_string())
+        print("shortlist reasons:\n" + d.judge_label.value_counts().to_string())
+        print("top-pick reasons:\n" + t.top_label.value_counts().to_string())
+        print("switch conditions:\n" + t.switch_label.value_counts().to_string())
 
 
 def cmd_lab(a):

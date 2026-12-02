@@ -211,12 +211,18 @@ with tabs[2]:
 with tabs[3]:
     st.markdown(f"**{LP}** · Raw grounded answers, the extracted shortlist, and the search sources Gemini used.")
     probes = {r["key"]: r for r in memory.by_stage("probe")}
+    _pk = analysis.picks_df()
+    _pk = _pk.set_index("src_key") if not _pk.empty else _pk
     for qid, g in probe.groupby("qid"):
         q = QMAP.get(qid, {})
         flag = " · ⚠️ not sure (unstable on rerun)" if qid in unstable else ""
         with st.expander(f"{qid} · {q.get('type', '')} · {q.get('text', '')}{flag}"):
             show = g[["rank", "brand", "model", "price_inr", "over_budget", "reason"]].sort_values("rank")
             st.dataframe(show, hide_index=True, width="stretch")
+            if not _pk.empty and g.src_key.iloc[0] in _pk.index:
+                _r = _pk.loc[g.src_key.iloc[0]]
+                st.markdown(f"**Top pick:** {_r.top_brand} {_r.top_model} over {_r.runner_brand} {_r.runner_model} · "
+                            f"*because* {_r.top_pick_reason or '—'}  \n**Would switch if:** {_r.switch_condition or '—'}")
             if g.over_budget.any():
                 st.warning(f"Over stated budget (₹{q.get('budget'):,}): " + ", ".join(g[g.over_budget].model))
             rec = probes.get(g.src_key.iloc[0])
@@ -262,10 +268,30 @@ with tabs[5]:
 # ---------------- Judge ----------------
 with tabs[6]:
     j = judge.judged(items)
+    picks = analysis.picks_df()
+    t = judge.judged_top(picks) if not picks.empty else None
+    if t is not None and t.top_label.notna().any():
+        st.markdown(f"#### Why the top pick wins · **{LP}**")
+        st.markdown("Every answer ends with *Top pick: X — because <why it beats rank 2>* and *Would switch to rank 2 if: "
+                    "<...>*. Both lines are extracted, checked against the raw answer, and labelled by the judge.")
+        both = pd.concat([t[col].value_counts().rename("n").rename_axis("label").reset_index().assign(what=what)
+                          for col, what in (("top_label", "why the pick won"), ("switch_label", "what would switch it"))])
+        both["share"] = both.n / both.groupby("what").n.transform("sum")
+        st.altair_chart(alt.Chart(both).mark_bar(cornerRadiusEnd=4, height=10).encode(
+            y=alt.Y("label:N", title=None, sort="-x"), x=alt.X("share:Q", axis=alt.Axis(format="%"), title="share of answers"),
+            yOffset="what:N",
+            color=alt.Color("what:N", scale=alt.Scale(domain=["why the pick won", "what would switch it"], range=[BLUE, GRAY]),
+                            legend=alt.Legend(orient="top", title=None)),
+            tooltip=["label", "what", "n", alt.Tooltip("share:Q", format=".0%")]).properties(height=300), width="stretch")
+        st.dataframe(t[["qid", "top_brand", "top_model", "runner_brand", "runner_model", "top_pick_reason", "top_label",
+                        "switch_condition", "switch_label"]], hide_index=True, width="stretch")
+        st.markdown("---")
     if j.judge_label.isna().all():
         st.info("Judge not run yet.")
     else:
-        st.markdown(f"**{LP}** · An LLM judge (temperature 0, fixed label set) tags why each product was shortlisted.")
+        st.markdown(f"#### Why things get shortlisted · **{LP}**")
+        st.markdown("An LLM judge (temperature 0, fixed label set) tags why each product was put on the list. These "
+                    "reasons do not say why one shoe beat another: see the top-pick section above for that.")
         mix = j.groupby(["judge_label", "is_top"]).size().rename("n").reset_index()
         mix["position"] = mix.is_top.map({True: "rank 1 (picked)", False: "rank 2-5"})
         mix["share"] = mix.n / mix.groupby("position").n.transform("sum")
@@ -278,20 +304,23 @@ with tabs[6]:
         st.altair_chart(ch.properties(height=420), width="stretch")
 
         st.markdown("#### Check the judge yourself")
-        st.caption("20 reasons, judge label hidden. Label them, then compare. Nothing is saved server-side.")
-        sheet = pd.read_csv(judge.HAND_SHEET) if judge.HAND_SHEET.exists() else judge.export_hand_sheet(j)
+        st.caption("20 texts (shortlist reasons and top-pick reasons), judge label hidden. Label them, then compare. "
+                   "Nothing is saved server-side.")
+        sheet = pd.read_csv(judge.HAND_SHEET) if judge.HAND_SHEET.exists() else judge.export_hand_sheet(items, picks)
         with st.form("hand"):
-            picks = {}
+            hand = {}
             for r in sheet.itertuples():
-                picks[r.rid] = st.selectbox(f"{r.brand} {r.model}: {r.reason}", ["(skip)"] + judge.LABELS, key=r.rid)
+                kind = getattr(r, "kind", "shortlist reason")
+                hand[r.rid] = st.selectbox(f"[{kind}] {r.brand} {r.model}: {r.reason}", ["(skip)"] + judge.LABELS, key=r.rid)
             sub = st.form_submit_button("Compare with judge")
+        labels_all = judge.all_labels(items, picks)
         if sub:
-            h = pd.DataFrame([dict(rid=k, human_label=v) for k, v in picks.items() if v != "(skip)"])
-            ag = judge.agreement(j, h) if not h.empty else None
+            h = pd.DataFrame([dict(rid=k, human_label=v) for k, v in hand.items() if v != "(skip)"])
+            ag = judge.agreement(labels_all, h) if not h.empty else None
             if ag:
                 st.metric("Your agreement with the judge", f"{ag['agreement']:.0%}", help=f"n={ag['n']}")
                 st.dataframe(ag["confusion"], width="stretch")
-        ag0 = judge.agreement(j)
+        ag0 = judge.agreement(labels_all)
         if ag0:
             st.markdown(f"**Team's hand labels:** {ag0['agreement']:.0%} agreement on {ag0['n']} reasons.")
             st.dataframe(ag0["confusion"], width="stretch")

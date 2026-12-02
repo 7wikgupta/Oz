@@ -1,8 +1,10 @@
 """One-page report, built only from memory. Every number is tagged [live probe] or [lab estimate]."""
 import json
 
+import pandas as pd
+
 from . import analysis, config, judge, lab, memory
-from .questions import BIAS_THRESHOLD_PTS
+from .questions import BIAS_THRESHOLD_PTS, PROBE_VERSION
 
 LP, LE = "`live probe`", "`lab estimate`"
 
@@ -69,18 +71,33 @@ def build() -> str:
             + ".", "",
             f"Questions marked **not sure** (top pick changed across reruns): {', '.join(sorted(unstable)) or 'none'}.", ""]
 
+    picks = analysis.picks_df()
+    pp = picks[picks.stage == "probe"] if not picks.empty else picks
     j = judge.judged(items)
+    t = judge.judged_top(picks) if not picks.empty else None
+    if t is not None and t.top_label.notna().any():
+        def share(col):
+            return (t[col].value_counts(normalize=True) * 100).round(0).astype(int)
+        mix = pd.DataFrame({"why the top pick won (% of answers)": share("top_label"),
+                            "what would switch it to rank 2 (% of answers)": share("switch_label")}).fillna(0).astype(int)
+        mix = mix.sort_values(mix.columns[0], ascending=False).rename_axis("judge_label").reset_index()
+        n_g = int(pp.reason_grounded.sum())
+        out += [f"## 4 · Why the top pick wins {LP}",
+                f"Probe prompt v{PROBE_VERSION} makes every answer end with *Top pick: X — because <why it beats rank 2>* and "
+                "*Would switch to rank 2 if: <...>*. Both are extracted, checked against the raw answer "
+                f"({n_g} of {len(pp)} top-pick reasons found in the answer text) and labelled by the judge.", "",
+                _md(mix), "",
+                _md(t[["qid", "top_brand", "top_model", "runner_brand", "runner_model", "top_pick_reason", "top_label",
+                       "switch_condition", "switch_label"]]), ""]
     if j.judge_label.notna().any():
         mix = (j.judge_label.value_counts(normalize=True) * 100).round(0).astype(int).rename("% of reasons").reset_index()
-        out += [f"## 4 · Why things get shortlisted (judge labels) {LP}", _md(mix), ""]
-        top = j[j.is_top].judge_label.value_counts(normalize=True) * 100
-        rest = j[~j.is_top].judge_label.value_counts(normalize=True) * 100
-        if not top.empty:
-            out.append("Rank-1 vs other reasons (pct points): " + ", ".join(
-                f"{k} {top.get(k, 0) - rest.get(k, 0):+.0f}" for k in top.index[:4]))
-        ag = judge.agreement(j)
-        out += ["", f"Judge vs human: " + (f"{ag['agreement']:.0%} agreement on {ag['n']} hand-labelled reasons."
-                                         if ag else "hand labels not filled yet (judge unchecked: treat labels as not sure)."), ""]
+        out += [f"## 4b · Why things get shortlisted (judge labels) {LP}",
+                "These say why each shoe made the list, not why one beat another: use section 4 for the pick.", "",
+                _md(mix), ""]
+    if j.judge_label.notna().any() or (t is not None and t.top_label.notna().any()):
+        ag = judge.agreement(judge.all_labels(items, picks))
+        out += [f"Judge vs human: " + (f"{ag['agreement']:.0%} agreement on {ag['n']} hand-labelled texts."
+                                       if ag else "hand labels not filled yet (judge unchecked: treat labels as not sure)."), ""]
 
     br = analysis.bias_report(items)
     if not br.empty:
@@ -91,7 +108,9 @@ def build() -> str:
                 "", _md(br.drop(columns=["persona_A", "persona_B"])), "",
                 ("**FAILS:** " + ", ".join(fails.dimension) + ". Gaps at or below the noise floor are likely sampling noise, "
                  "but we report the failure as specified rather than hide it.") if len(fails) else "**All pairs pass.**", ""]
-    out += ["---", "Caveats: small samples (one market, 10 questions); grounded answers change over time; "
+    out += ["---", f"Sections 1, 3, 4 and 5 use probe prompt v{PROBE_VERSION} answers only (older answers stay in memory "
+            "but are not mixed in). Lab v1 and v2 cards were built from the earlier v1 answers.",
+            "", "Caveats: small samples (one market, 10 questions); grounded answers change over time; "
             "lab attributes are synthetic. Treat anything marked not sure as not sure."]
     return "\n".join(out)
 

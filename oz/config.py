@@ -17,7 +17,7 @@ DATA.mkdir(parents=True, exist_ok=True)
 MEMORY = DATA / "memory.jsonl"
 
 MODEL = os.getenv("OZ_MODEL", "gemini-3.8-flash")
-BUDGET_USD = float(os.getenv("OZ_BUDGET_USD", "4.0"))
+BUDGET_USD = float(os.getenv("OZ_BUDGET_USD", "8.0"))  # raised from $4 by a human for the v2 re-probe
 
 # --- Cost assumptions (USD). Deliberately pessimistic; actual usage is logged per call. ---
 PRICE_IN_PER_M = 0.50  # input tokens
@@ -52,6 +52,8 @@ BRAND_ALIASES = {
     "decathlon": "Decathlon (Kiprun)",
     "kiprun": "Decathlon (Kiprun)",
     "kalenji": "Decathlon (Kalenji)",
+    "decathlon kalenji": "Decathlon (Kalenji)",
+    "decathlon kiprun": "Decathlon (Kiprun)",
     "campus": "Campus",
     "asian": "Asian",
     "red tape": "Red Tape",
