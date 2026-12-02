@@ -4,57 +4,57 @@ import html
 import altair as alt
 import streamlit as st
 
-BG, PANEL, LINE, INK, MUTED = "#0b0e12", "#11161c", "#1f2731", "#d7dde4", "#7d8a99"
-BLUE, GRAY, AMBER, RED, GREEN = "#3987e5", "#5d6772", "#e0a03a", "#e5534b", "#3fb27f"
+BG, PANEL, LINE, INK, MUTED = "#faf7f2", "#ffffff", "#e8e0d6", "#2e231b", "#645950"
+BLUE, GRAY, AMBER, RED, GREEN = "#c8553d", "#a89a8a", "#b7791f", "#b42318", "#2f7d4f"  # BLUE = terracotta accent
 
 CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap');
 html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{ background:{BG} !important; color:{INK}; }}
-[data-testid="stAppViewContainer"] {{
-  background-image: linear-gradient({LINE}55 1px, transparent 1px), linear-gradient(90deg, {LINE}55 1px, transparent 1px);
-  background-size: 32px 32px; }}
-.block-container {{ padding-top: 1.2rem; max-width: 1500px; }}
-* {{ font-family: 'Inter', sans-serif; }}
-code, .mono, [data-testid="stMetricValue"], .stDataFrame, pre {{ font-family: 'IBM Plex Mono', monospace !important; }}
-h1,h2,h3,h4 {{ letter-spacing: .02em; color:{INK}; }}
-[data-testid="stSidebar"] {{ background:{PANEL}; border-right:1px solid {LINE}; }}
-.stTabs [data-baseweb="tab-list"] {{ gap:0; border-bottom:1px solid {LINE}; }}
-.stTabs [data-baseweb="tab"] {{ font-family:'IBM Plex Mono',monospace; text-transform:uppercase; font-size:.72rem;
-  letter-spacing:.12em; padding:.55rem 1rem; color:{MUTED}; border-right:1px solid {LINE}; background:{PANEL}; }}
-.stTabs [aria-selected="true"] {{ color:{INK} !important; background:#16202b; box-shadow: inset 0 -2px 0 {BLUE}; }}
-[data-testid="stExpander"] {{ background:{PANEL}; border:1px solid {LINE}; border-radius:2px; }}
-[data-testid="stAlert"] {{ border-radius:2px; }}
-.oz-top {{ display:flex; align-items:center; justify-content:space-between; border:1px solid {LINE}; background:{PANEL};
-  padding:.6rem 1rem; margin-bottom:.8rem; }}
-.oz-brand {{ font-family:'IBM Plex Mono',monospace; font-weight:600; letter-spacing:.3em; font-size:1.05rem; }}
+[data-testid="stAppViewContainer"] {{ background-image: radial-gradient({LINE} 1px, transparent 1px); background-size: 22px 22px; }}
+.block-container {{ padding-top: 1.4rem; max-width: 1400px; }}
+* {{ font-family: 'Inter Tight', 'Inter', sans-serif; }}
+code, .mono, [data-testid="stMetricValue"], pre {{ font-family: 'JetBrains Mono', monospace !important; }}
+h1,h2,h3,h4 {{ color:{INK}; letter-spacing:-.01em; }}
+[data-testid="stSidebar"] {{ background:#f4efe7; border-right:1px solid {LINE}; }}
+.stTabs [data-baseweb="tab-list"] {{ gap:.35rem; border-bottom:none; flex-wrap:wrap; }}
+.stTabs [data-baseweb="tab"] {{ font-size:.85rem; font-weight:500; padding:.4rem .9rem; color:{MUTED};
+  background:{PANEL}; border:1px solid {LINE}; border-radius:999px; }}
+.stTabs [aria-selected="true"] {{ color:#fff !important; background:{INK} !important; border-color:{INK}; }}
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display:none; }}
+[data-testid="stExpander"] {{ background:{PANEL}; border:1px solid {LINE}; border-radius:12px; }}
+[data-testid="stAlert"] {{ border-radius:12px; }}
+[data-testid="stDataFrame"] {{ border:1px solid {LINE}; border-radius:12px; overflow:hidden; }}
+.oz-top {{ display:flex; align-items:center; justify-content:space-between; padding:.2rem 0 .8rem; border-bottom:1px solid {LINE}; margin-bottom:1.2rem; }}
+.oz-brand {{ font-weight:700; font-size:1.15rem; letter-spacing:-.01em; }}
 .oz-brand b {{ color:{BLUE}; }}
-.oz-meta {{ font-family:'IBM Plex Mono',monospace; font-size:.7rem; color:{MUTED}; letter-spacing:.08em; text-transform:uppercase; }}
-.oz-q {{ font-size:1.55rem; font-weight:600; line-height:1.25; margin:.2rem 0 .9rem 0; }}
-.oz-q span {{ color:{BLUE}; }}
-.oz-grid {{ display:grid; gap:1px; background:{LINE}; border:1px solid {LINE}; margin-bottom:.9rem; }}
-.oz-tile {{ background:{PANEL}; padding:.75rem .9rem; }}
-.oz-k {{ font-family:'IBM Plex Mono',monospace; font-size:.64rem; color:{MUTED}; letter-spacing:.14em; text-transform:uppercase; }}
-.oz-v {{ font-family:'IBM Plex Mono',monospace; font-size:1.7rem; font-weight:500; color:{INK}; margin-top:.15rem; }}
-.oz-s {{ font-size:.72rem; color:{MUTED}; margin-top:.1rem; }}
-.oz-chip {{ display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:.62rem; letter-spacing:.1em;
-  text-transform:uppercase; padding:.1rem .4rem; border:1px solid; border-radius:2px; margin-right:.3rem; }}
-.oz-rail {{ display:grid; grid-template-columns: repeat(7, 1fr); gap:1px; background:{LINE}; border:1px solid {LINE}; margin-bottom:.9rem; }}
-.oz-step {{ background:{PANEL}; padding:.55rem .7rem; position:relative; }}
-.oz-step .n {{ font-family:'IBM Plex Mono',monospace; font-size:.6rem; color:{MUTED}; letter-spacing:.14em; }}
-.oz-step .t {{ font-family:'IBM Plex Mono',monospace; font-size:.8rem; font-weight:600; letter-spacing:.1em; }}
-.oz-step .d {{ font-size:.68rem; color:{MUTED}; }}
-.oz-step .bar {{ position:absolute; left:0; top:0; bottom:0; width:3px; }}
-.oz-panel {{ border:1px solid {LINE}; background:{PANEL}; padding:.8rem 1rem; margin-bottom:.9rem; }}
-.oz-panel h4 {{ font-family:'IBM Plex Mono',monospace; font-size:.68rem; letter-spacing:.16em; text-transform:uppercase;
-  color:{MUTED}; margin:0 0 .5rem 0; font-weight:500; }}
-.oz-verdict {{ font-size:1.05rem; line-height:1.5; }}
-.oz-verdict b {{ color:{BLUE}; }}
-.oz-log {{ font-family:'IBM Plex Mono',monospace; font-size:.68rem; line-height:1.55; color:{MUTED}; max-height:300px; overflow:auto; }}
-.oz-log .st {{ color:{INK}; display:inline-block; width:62px; }}
+.oz-meta {{ font-family:'JetBrains Mono',monospace; font-size:.68rem; color:{MUTED}; }}
+.oz-q {{ font-size:2.4rem; font-weight:600; line-height:1.12; letter-spacing:-.025em; margin:.3rem 0 1.3rem 0; max-width:1050px; }}
+.oz-q span {{ font-family:'Instrument Serif', serif !important; font-style:italic; font-weight:400; color:{BLUE}; }}
+.oz-grid {{ display:grid; gap:.75rem; margin-bottom:1rem; }}
+.oz-tile {{ background:{PANEL}; padding:1rem 1.1rem; border:1px solid {LINE}; border-radius:12px; box-shadow:0 1px 2px rgba(46,35,27,.05); }}
+.oz-k {{ font-size:.78rem; color:{MUTED}; }}
+.oz-v {{ font-family:'Inter Tight',sans-serif; font-size:2rem; font-weight:600; letter-spacing:-.03em; color:{INK}; margin:.1rem 0 .15rem; }}
+.oz-s {{ font-size:.76rem; color:{MUTED}; }}
+.oz-chip {{ display:inline-block; font-family:'JetBrains Mono',monospace; font-size:.62rem; padding:.12rem .5rem;
+  border:1px solid; border-radius:999px; margin-right:.3rem; background:#fff; }}
+.oz-rail {{ display:grid; grid-template-columns: repeat(7, 1fr); gap:.6rem; margin-bottom:1.2rem; }}
+.oz-step {{ background:{PANEL}; padding:.7rem .8rem; border:1px solid {LINE}; border-radius:12px; }}
+.oz-step .n {{ font-family:'JetBrains Mono',monospace; font-size:.68rem; color:{MUTED}; display:flex; align-items:center; gap:.4rem; }}
+.oz-step .t {{ font-size:.92rem; font-weight:600; margin-top:.2rem; }}
+.oz-step .d {{ font-size:.72rem; color:{MUTED}; }}
+.oz-step .bar {{ width:8px; height:8px; border-radius:50%; display:inline-block; }}
+.oz-panel {{ border:1px solid {LINE}; background:{PANEL}; padding:1.1rem 1.25rem; margin-bottom:1rem; border-radius:12px;
+  box-shadow:0 1px 2px rgba(46,35,27,.05); }}
+.oz-panel h4 {{ font-family:'JetBrains Mono',monospace; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase;
+  color:{MUTED}; margin:0 0 .6rem 0; font-weight:500; padding:0; }}
+.oz-verdict {{ font-size:1.5rem; line-height:1.3; letter-spacing:-.02em; font-weight:600; }}
+.oz-verdict b {{ font-family:'Instrument Serif', serif !important; font-style:italic; font-weight:400; color:{BLUE}; font-size:1.15em; }}
+.oz-log {{ font-family:'JetBrains Mono',monospace; font-size:.66rem; line-height:1.6; color:{MUTED}; max-height:300px; overflow:auto; }}
+.oz-log .st {{ color:{INK}; display:inline-block; width:58px; }}
 .oz-log .ok {{ color:{GREEN}; }} .oz-log .er {{ color:{RED}; }}
-.oz-gauge {{ height:6px; background:{LINE}; margin-top:.4rem; }}
-.oz-gauge div {{ height:6px; }}
+.oz-gauge {{ height:6px; background:{LINE}; margin-top:.5rem; border-radius:999px; overflow:hidden; }}
+.oz-gauge div {{ height:6px; border-radius:999px; }}
 </style>
 """
 
@@ -67,10 +67,10 @@ def inject():
             "background": "transparent",
             "view": {"stroke": "transparent"},
             "axis": {"domainColor": LINE, "gridColor": LINE, "tickColor": LINE, "labelColor": MUTED, "titleColor": MUTED,
-                     "labelFont": "IBM Plex Mono", "titleFont": "IBM Plex Mono", "labelFontSize": 11, "titleFontSize": 10,
+                     "labelFont": "Inter Tight", "titleFont": "Inter Tight", "labelFontSize": 11, "titleFontSize": 10,
                      "titleFontWeight": 400},
-            "legend": {"labelColor": MUTED, "titleColor": MUTED, "labelFont": "IBM Plex Mono"},
-            "text": {"color": INK, "font": "IBM Plex Mono"},
+            "legend": {"labelColor": MUTED, "titleColor": MUTED, "labelFont": "Inter Tight"},
+            "text": {"color": INK, "font": "Inter Tight"},
         }}
 
     alt.themes.register("oz", theme)
@@ -86,7 +86,7 @@ LAB = lambda: chip("lab estimate", AMBER)  # noqa: E731
 
 
 def topbar(model, spent, cap, n_calls):
-    st.markdown(f"""<div class="oz-top"><div class="oz-brand">◆ <b>OZ</b> / SHORTLIST·INTELLIGENCE</div>
+    st.markdown(f"""<div class="oz-top"><div class="oz-brand"><b>●</b> Oz <span class=\"oz-meta\">by Peeko</span></div>
 <div class="oz-meta">market IN · category running shoes · ccy INR · model {html.escape(model)} · calls {n_calls} ·
 spend ${spent:.2f}/{cap:.0f} · read-only console · roadtoycmu</div></div>""", unsafe_allow_html=True)
 
@@ -103,8 +103,8 @@ def rail(steps):
     """steps: list of (name, detail, state) where state in ok|warn|fail|idle."""
     col = {"ok": GREEN, "warn": AMBER, "fail": RED, "idle": GRAY}
     cells = "".join(
-        f'<div class="oz-step"><div class="bar" style="background:{col[s]}"></div><div class="n">0{i+1}</div>'
-        f'<div class="t" style="color:{col[s] if s != "idle" else MUTED}">{html.escape(n)}</div><div class="d">{d}</div></div>'
+        f'<div class="oz-step"><div class="n"><span class="bar" style="background:{col[s]}"></span>0{i+1}</div>'
+        f'<div class="t">{html.escape(n.title())}</div><div class="d">{d}</div></div>'
         for i, (n, d, s) in enumerate(steps))
     st.markdown(f'<div class="oz-rail">{cells}</div>', unsafe_allow_html=True)
 
