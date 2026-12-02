@@ -9,19 +9,62 @@ import streamlit as st
 from oz import analysis, config, judge, lab, memory
 from oz.questions import BIAS_THRESHOLD_PTS, QMAP
 
-BLUE, GRAY = "#2a78d6", "#8a8984"
-LP = "🟢 live probe"
-LE = "🧪 lab estimate"
+from oz import ui
+from oz.ui import BLUE, GRAY
 
-st.set_page_config(page_title="Oz · shortlist vs pick", page_icon="👟", layout="wide")
-st.title("Oz 👟 Why does an AI shopping agent shortlist a brand but pick a rival?")
-st.caption(f"India · running shoes · INR · `{config.MODEL}` + Google Search · RTY Buildathon #2 · roadtoycmu · "
-           f"every number is tagged **{LP}** (from real grounded answers) or **{LE}** (from controlled simulations).")
+LP = "🟢 live probe"
+LE = "🟠 lab estimate"
+
+st.set_page_config(page_title="OZ · shortlist intelligence", page_icon="◆", layout="wide")
+ui.inject()
+_recs = memory.load_all()
+ui.topbar(config.MODEL, memory.spent_usd(), config.BUDGET_USD, len(_recs))
+st.markdown('<div class="oz-q">Why does an AI shopping agent <span>shortlist</span> a brand '
+            'but <span>pick</span> a rival, and what would flip it?</div>', unsafe_allow_html=True)
 
 items = analysis.items_df()
 if items.empty:
     st.warning("No live results in memory yet. The harness has not run against the real model in this deployment.")
     st.stop()
+
+
+def _stage_state():
+    from oz.questions import QUESTIONS
+
+    def n(stage):
+        return len([r for r in _recs if r.get("stage") == stage and not r.get("error")])
+
+    ext = [r for r in _recs if r.get("stage") == "extract" and not r.get("error")]
+    parsed = sum(1 for r in ext if isinstance(r.get("parsed"), dict))
+    vt = analysis.verify_table(items)
+    br = analysis.bias_report(items)
+    lab_n = n("lab")
+    return [
+        ("PROBE", f"{n('probe')}/{len(QUESTIONS)} grounded answers", "ok" if n("probe") >= len(QUESTIONS) else "warn"),
+        ("EXTRACT", f"{parsed}/{len(ext)} parsed · gate ≥90%", "ok" if ext and parsed / len(ext) >= .9 else "warn"),
+        ("JUDGE", f"{n('judge')} label batches", "ok" if n("judge") else "idle"),
+        ("LAB", f"{lab_n} simulated choices", "ok" if lab_n >= 100 else ("warn" if lab_n else "idle")),
+        ("VERIFY", (f"{(vt.verdict == 'stable').sum()}/{len(vt)} stable" if not vt.empty else "not run"),
+         "idle" if vt.empty else ("ok" if (vt.verdict == "stable").all() else "warn")),
+        ("BIAS", (f"{(br.result == 'PASS').sum()}/{len(br)} pairs pass" if not br.empty else "not run"),
+         "idle" if br.empty else ("ok" if (br.result == "PASS").all() else "fail")),
+        ("GUARD", f"${memory.spent_usd():.2f} of ${config.BUDGET_USD:.0f} cap",
+         "ok" if memory.spent_usd() < config.BUDGET_USD * .9 else "warn"),
+    ]
+
+
+ui.rail(_stage_state())
+
+with st.sidebar:
+    st.markdown('<div class="oz-brand" style="font-size:.85rem">◆ <b>OZ</b> CONSOLE</div>', unsafe_allow_html=True)
+    sp = memory.spent_usd()
+    ui.panel("Budget guard", f'<div class="mono" style="font-size:1.4rem">${sp:.3f}</div>'
+             f'<div class="oz-s">of ${config.BUDGET_USD:.2f} hard cap · human-approved batches</div>'
+             + ui.gauge(sp / config.BUDGET_USD))
+    ui.panel("Provenance", f'{ui.LIVE()}<div class="oz-s" style="margin:.3rem 0 .6rem">real grounded answers from '
+             f'{config.MODEL} + Google Search</div>{ui.LAB()}<div class="oz-s" style="margin-top:.3rem">controlled '
+             'simulation with synthetic attributes</div>')
+    ui.panel("Event log · memory.jsonl", ui.log(_recs))
 
 probe = items[items.stage == "probe"]
 unstable = analysis.unstable_qids(items)
@@ -35,25 +78,39 @@ tabs = st.tabs(["Answer", "Shortlist vs pick", "What flips it (lab)", "Probe ans
 
 # ---------------- Answer ----------------
 with tabs[0]:
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric(f"Answers probed · {LP}", probe.src_key.nunique())
-    c2.metric(f"Brands shortlisted · {LP}", probe.brand.nunique())
-    c3.metric(f"Over-budget items · {LP}", int(probe.over_budget.sum()))
-    c4.metric("Spend (cap $%.0f)" % config.BUDGET_USD, f"${memory.spent_usd():.2f}")
+    n_src = sum(len(r.get("sources") or []) for r in _recs if r.get("stage") == "probe")
+    ui.tiles([
+        ("answers probed", probe.src_key.nunique(), ui.LIVE()),
+        ("products shortlisted", len(probe), ui.LIVE()),
+        ("brands in play", probe.brand.nunique(), ui.LIVE()),
+        ("web sources cited", n_src, ui.LIVE()),
+        ("over-budget items", int(probe.over_budget.sum()), ui.LIVE()),
+        ("unstable questions", len(unstable), "marked not sure"),
+    ])
     if pair_f.exists():
         pair = json.loads(pair_f.read_text())
-        st.subheader(f"{pair['target']['brand']} gets shortlisted. {pair['rival']['brand']} gets picked.")
-        st.write(f"**Target:** {pair['target']['brand']} {pair['target']['model']} · **Rival:** "
-                 f"{pair['rival']['brand']} {pair['rival']['model']} (chosen from the live-probe table: the most-picked "
-                 f"brand vs a frequently shortlisted, rarely picked one).")
+        t, r_ = pair["target"], pair["rival"]
+        body = (f'<div class="oz-verdict"><b>{t["brand"]}</b> gets shortlisted. <b>{r_["brand"]}</b> gets picked.</div>'
+                f'<div class="oz-s" style="margin-top:.4rem">TARGET <span class="mono">{t["brand"]} {t["model"]} · '
+                f'₹{t["price"]:,.0f}</span> &nbsp;vs&nbsp; RIVAL <span class="mono">{r_["brand"]} {r_["model"]} · '
+                f'₹{r_["price"]:,.0f}</span> · prices {ui.LIVE()} median · selected automatically: most-picked brand vs '
+                'a frequently shortlisted, rarely picked one</div>')
         if not lab_sum.empty:
             flips = lab_sum[lab_sum.verdict == "FLIPS the pick"]
+            moves = lab_sum[lab_sum.verdict.str.startswith("moves toward")]
             if len(flips):
-                st.success(f"**What flips it ({LE}):** " + ", ".join(
-                    f"{r.variant} → target picked {r.target_pick_rate:.0%} (95% CI {r.ci_low:.0%}–{r.ci_high:.0%})"
-                    for r in flips.itertuples()))
+                body += ('<div class="oz-verdict" style="margin-top:.7rem">What flips it: ' + ", ".join(
+                    f'<b>{r.variant}</b> → target picked {r.target_pick_rate:.0%} '
+                    f'<span class="mono oz-s">(95% CI {r.ci_low:.0%}–{r.ci_high:.0%})</span>'
+                    for r in flips.itertuples()) + f' {ui.LAB()}</div>')
             else:
-                st.info(f"**{LE}:** no single change clearly flipped the pick at n={lab.RUNS} per variant. See the lab tab.")
+                body += ('<div class="oz-verdict" style="margin-top:.7rem">No single change clearly flips the pick at '
+                         f'n={lab.RUNS}/variant' + (": " + ", ".join(f"<b>{v}</b>" for v in moves.variant) + " moves it"
+                                                     if len(moves) else "") + f'. {ui.LAB()}</div>')
+        ui.panel("Finding", body)
+        if not lab_sum.empty:
+            ui.tiles([(r.variant, f"{r.target_pick_rate:.0%}",
+                       f"CI {r.ci_low:.0%}–{r.ci_high:.0%} · {r.verdict}") for r in lab_sum.itertuples()])
     report = config.ROOT / "REPORT.md"
     if report.exists():
         with st.expander("One-page report (REPORT.md)", expanded=False):
@@ -201,7 +258,7 @@ VERIFY (3× reruns, unstable ⇒ *not sure*, over-budget flags) → BIAS (person
 **Memory:** append-only JSONL of every call (prompt, raw output, sources, tokens, cost). Identical calls replay from
 memory, so any stage can resume after a crash without re-billing.
 
-**Guardrails:** per-batch cost estimate + human `yes` · hard $3 cap enforced before every call (including in-flight
+**Guardrails:** per-batch cost estimate + human `yes` · hard budget cap ($4) enforced before every call (including in-flight
 calls) · extractions rejected if a brand isn't in the raw answer · every number labelled live probe vs lab estimate ·
 this web app is read-only and never calls the model.
 """)

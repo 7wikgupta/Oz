@@ -34,7 +34,7 @@ PROBE ─▶ EXTRACT ─▶ [debug gate ≥90%] ─▶ JUDGE ─▶ LAB ─▶ V
 **Loop that checks its own work:** the extraction-vs-raw-text validator, the debug gate, the judge-vs-human agreement, verify reruns and the position-bias check in the lab.
 **Guardrails:**
 - Before each batch: a cost estimate and a typed human `yes`.
-- A **hard $3 cap** checked before every call, counting calls already in flight.
+- A **hard budget cap** checked before every call, counting calls already in flight. It started at $3. After the debug gate measured ~$0.068 per grounded call (4–5 searches each), a human raised it to $4 so the full bias test could run.
 - Every number labelled **live probe** or **lab estimate**.
 - The deployed web app is **read-only** and never spends money.
 - No personal data: the questions and personas are synthetic.

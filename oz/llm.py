@@ -38,12 +38,16 @@ def actual_cost(usage: dict, n_queries: int) -> float:
 _client = None
 
 
+_client_lock = threading.Lock()
+
+
 def client():
     global _client
-    if _client is None:
-        from google import genai
+    with _client_lock:  # one shared client: parallel workers each creating one caused "client has been closed"
+        if _client is None:
+            from google import genai
 
-        _client = genai.Client()
+            _client = genai.Client()
     return _client
 
 
@@ -90,7 +94,7 @@ def call(
                 break
             except Exception as ex:  # retry transient errors, surface the rest
                 msg = str(ex)
-                if attempt == 3 or not any(s in msg for s in ("429", "500", "503", "UNAVAILABLE", "timed out")):
+                if attempt == 3 or not any(s in msg for s in ("429", "500", "503", "UNAVAILABLE", "timed out", "client has been closed")):
                     raise
                 time.sleep(2 * (attempt + 1) + random.random())
         rec.update(text=text, sources=sources, search_queries=queries, usage=usage,
