@@ -81,6 +81,15 @@ def cmd_lab(a):
         print(lab.summary(lab.results()).to_string())
 
 
+def cmd_lab2(a):
+    from . import lab2
+
+    n = len(lab2.VARIANTS) * lab2.RUNS
+    if batch.confirm(f"LAB v2 (product story): {len(lab2.VARIANTS)} variants x {lab2.RUNS} runs", n, "lab", False, a.yes):
+        lab2.run()
+        print(lab2.summary().to_string())
+
+
 def cmd_status(a):
     print(f"model {config.MODEL} · spent ${memory.spent_usd():.4f} of ${config.BUDGET_USD:.2f}"
           + (" · DRY RUN" if config.DRYRUN else ""))
@@ -96,7 +105,7 @@ def cmd_report(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["probe", "verify", "bias", "judge", "lab", "status", "report"])
+    ap.add_argument("cmd", choices=["probe", "verify", "bias", "judge", "lab", "lab2", "status", "report"])
     ap.add_argument("--yes", action="store_true", help="human already approved this batch")
     ap.add_argument("--gate-only", action="store_true")
     a = ap.parse_args()

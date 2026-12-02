@@ -189,14 +189,30 @@ visitors can't make it spend.</p></div>
 </div>""", unsafe_allow_html=True)
 
 
-def brief(target, rival, short_share, pick_rate, rival_pick_rate, lever_line):
+def brief(target, rival, short_share, pick_rate, rival_pick_rate, lever_html, gate):
+    col = GREEN if gate["decision_grade"] else AMBER
+    checks = "".join(
+        f'<div style="display:flex;gap:.6rem;padding:.35rem 0;border-top:1px solid {LINE}">'
+        f'<span style="color:{GREEN if ok else RED};font-weight:700;width:1rem">{"✓" if ok else "✗"}</span>'
+        f'<span style="font-weight:500;min-width:270px">{html.escape(name)}</span>'
+        f'<span class="oz-s" style="font-size:.82rem">{html.escape(detail)}</span></div>'
+        for name, ok, detail in gate["checks"])
+    banner = ""
+    if gate["bias_failed"]:
+        banner = (f'<div style="background:#fdecea;border:1px solid #f5c2bd;color:{RED};border-radius:10px;'
+                  f'padding:.6rem .9rem;margin:.9rem 0 0;font-size:.9rem"><b>Bias gate failed.</b> Shortlists shift when '
+                  'only the shopper persona changes (see checks below). Treat this brief as a lead, not a decision, '
+                  'until the gap is inside the noise floor.</div>')
     st.markdown(f"""<div class="oz-h2" id="oz-brief">Case study: <span>running shoes, India.</span></div>
 <div class="oz-brief">
-<div class="oz-eyebrow">Decision brief · what a customer receives</div>
-<div class="oz-verdict"><b>{html.escape(target)}</b> makes the AI's shortlist, but <b>{html.escape(rival)}</b> gets the pick.</div>
+<div style="display:flex;justify-content:space-between;align-items:center"><div class="oz-eyebrow" style="margin:0">Decision brief · what a customer receives</div>
+<span class="oz-chip" style="color:{col};border-color:{col};font-size:.7rem">{html.escape(gate["grade"])}</span></div>
+<div class="oz-verdict" style="margin-top:.6rem"><b>{html.escape(target)}</b> makes the AI's shortlist, but <b>{html.escape(rival)}</b> gets the pick.</div>
 <div class="row">
 <div><div class="oz-k">{html.escape(target)} shortlisted in</div><div class="big">{short_share:.0%}</div><div class="oz-s">of AI answers {LIVE()}</div></div>
 <div><div class="oz-k">…but picked #1 when shortlisted</div><div class="big">{pick_rate:.0%}</div><div class="oz-s">vs {html.escape(rival)} at {rival_pick_rate:.0%} {LIVE()}</div></div>
-<div><div class="oz-k">So what loses the pick?</div><div style="font-size:1rem;line-height:1.45;margin-top:.4rem">{lever_line}</div><div class="oz-s">{LAB()} head-to-head + {LIVE()} reasons</div></div>
-</div></div>
+<div><div class="oz-k">What flips it</div><div style="font-size:1rem;line-height:1.45;margin-top:.4rem">{lever_html}</div><div class="oz-s">{LAB()}</div></div>
+</div>{banner}
+<div style="margin-top:1.1rem"><div class="oz-k" style="margin-bottom:.3rem">Gates this brief must pass</div>{checks}</div>
+</div>
 <div class="oz-h2">Explore <span>the evidence.</span></div>""", unsafe_allow_html=True)

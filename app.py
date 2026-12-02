@@ -59,27 +59,27 @@ pair_f = config.DATA / "lab_pair.json"
 lab_res = lab.results()
 lab_sum = lab.summary(lab_res) if not lab_res.empty else pd.DataFrame()
 
-if pair_f.exists() and not svp.empty:
-    _p = json.loads(pair_f.read_text())
-    _t, _r = _p["target"]["brand"], _p["rival"]["brand"]
+if not svp.empty and {"Nike", "ASICS"} <= set(svp.brand):
+    from oz import gates, lab2
+
     _row = svp.set_index("brand")
-    _lever = "Lab still running."
-    if not lab_sum.empty:
-        _b = lab_sum[lab_sum.variant == "baseline"].iloc[0]
-        _fl = lab_sum[lab_sum.verdict == "FLIPS the pick"]
-        _j = judge.judged(items)
-        _why = (_j[(_j.brand == _r) & _j.is_top].judge_label.value_counts().index[:2].tolist()
-                if _j.judge_label.notna().any() else [])
-        _why_t = " and ".join(_why) if _why else "product story"
-        if _b.ci_low >= 0.5:
-            _lever = (f"Not price, reviews, returns or delivery: on those alone the agent picks {_t} "
-                      f"{_b.target_pick_rate:.0%} of the time. {_r} wins on <b>{_why_t}</b> evidence.")
-        elif len(_fl):
-            _lever = " · ".join(f"<b>{r.variant}</b> → picked {r.target_pick_rate:.0%}" for r in _fl.itertuples())
-        else:
-            _lever = "None of the four levers flips it in 20 runs; the gap is elsewhere."
-    ui.brief(_t, _r, float(_row.loc[_t, "shortlist_share"]), float(_row.loc[_t, "pick_rate_when_shortlisted"]),
-             float(_row.loc[_r, "pick_rate_when_shortlisted"]), _lever)
+    _s2 = lab2.summary()
+    _lever = "Lab v2 not run yet."
+    if not _s2.empty:
+        _g = _s2.set_index("variant")
+        _base = _g.iloc[0]
+        _fl = _s2[_s2.verdict.str.startswith("FLIPS")]
+        _price = _g.loc["Nike price −15% (commerce lever)"] if "Nike price −15% (commerce lever)" in _g.index else None
+        _lever = "".join(
+            f"<b>{r.variant.replace('Nike + ', 'Add a ')}</b>: Nike goes from {_base.nike_pick_rate:.0%} to "
+            f"<b>{r.nike_pick_rate:.0%}</b> of picks. " for r in _fl.itertuples()) or "No tested change flips it. "
+        if _price is not None:
+            _lever += f"A 15% price cut: {_price.nike_pick_rate:.0%}."
+        _lever += ('<div class="oz-s" style="margin-top:.3rem">Downshifter 13 vs Gel-Contend 9, same tier. '
+                   'Only use claims the product can back up.</div>')
+    ui.brief("Nike", "ASICS", float(_row.loc["Nike", "shortlist_share"]),
+             float(_row.loc["Nike", "pick_rate_when_shortlisted"]),
+             float(_row.loc["ASICS", "pick_rate_when_shortlisted"]), _lever, gates.evaluate(items))
 
 ui.rail(_stage_state())
 
@@ -155,6 +155,33 @@ with tabs[1]:
 
 # ---------------- Lab ----------------
 with tabs[2]:
+    from oz import lab2 as _l2
+
+    _s2 = _l2.summary()
+    st.markdown(f"#### Lab v2 · product story: Nike Downshifter 13 vs ASICS Gel-Contend 9 · **{LE}**")
+    st.markdown("Same tier, both shortlisted for the same beginner questions. Each card's feature line is condensed from how "
+                "the live grounded answers described the shoe. Rating, reviews, returns and delivery are equal. "
+                f"One change per variant · order shuffled · {_l2.RUNS} runs · 95% bootstrap CI.")
+    if not _s2.empty:
+        _d2 = _s2.copy()
+        _d2["kind"] = _d2.verdict.str.startswith("FLIPS").map({True: "flips", False: "other"})
+        _y = alt.Y("variant:N", sort=list(_l2.VARIANTS), title=None)
+        _ch = (alt.Chart(pd.DataFrame({"x": [0.5]})).mark_rule(strokeDash=[4, 4], color=GRAY).encode(x="x:Q")
+               + alt.Chart(_d2).mark_rule(strokeWidth=2, color=GRAY).encode(
+                   y=_y, x=alt.X("ci_low:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%"),
+                                 title="share of runs where the agent picked Nike"), x2="ci_high:Q")
+               + alt.Chart(_d2).mark_point(filled=True, size=140).encode(
+                   y=_y, x="nike_pick_rate:Q",
+                   color=alt.Color("kind:N", scale=alt.Scale(domain=["flips", "other"], range=[BLUE, GRAY]), legend=None),
+                   tooltip=["variant", "nike_pick_rate", "ci_low", "ci_high", "verdict"]))
+        st.altair_chart(_ch.properties(height=260), width="stretch")
+        st.dataframe(_d2.drop(columns=["kind"]), hide_index=True, width="stretch")
+        with st.expander("What the agent said (sample reasons)"):
+            st.dataframe(_l2.results().groupby("variant").head(2), hide_index=True)
+    st.markdown("---")
+    st.markdown("#### Lab v1 · commerce levers only (first attempt, kept for the record)")
+    st.caption("Different-tier pair with synthetic cards. Nike already won 100% at baseline, so this lab could not show "
+               "what loses the pick. That is why Lab v2 exists.")
     st.markdown(f"**{LE}** · Two-option choice: target vs rival. Base prices come from the live probe; rating, reviews, "
                 f"returns and delivery are synthetic and **equal** at baseline. Each variant changes ONE thing for the "
                 f"target. Option order shuffled; {lab.RUNS} runs per variant; 95% bootstrap CI.")

@@ -1,5 +1,5 @@
 # Oz · Why does an AI shopping agent shortlist a brand but pick a rival?
-Market: India · running shoes · INR · model `gemini-3.8-flash` with Google Search grounding. Total spend `live probe`: $3.686 (cap $4.00).
+Market: India · running shoes · INR · model `gemini-3.8-flash` with Google Search grounding. Total spend `live probe`: $3.823 (cap $4.00).
 
 ## 1 · Shortlisted vs picked `live probe`
 10 answers to 10 shopper questions (+ verify reruns). `pick_rate_when_shortlisted` = picked #1 ÷ answers that shortlisted the brand.
@@ -16,7 +16,30 @@ Market: India · running shoes · INR · model `gemini-3.8-flash` with Google Se
 | New Balance        |             1 |        0 |                         0    |              0.05 |
 | Skechers           |             1 |        0 |                         0    |              0.05 |
 
-## 2 · What flips it? `lab estimate`
+## Gate status: **LEAD · not decision-grade yet**
+
+- ✓ **Extraction checked against raw answers**: 100% parsed & grounded in the answer text
+- ✗ **Top pick stable on reruns**: 2/3 rerun questions stable; the rest are marked not sure
+- ✗ **Persona-swap bias test**: FAILED on age, gender, region: worst gender gap 18.8 pts (Puma) vs 6.2 pts noise (limit 10)
+- ✗ **Judge validated by a human**: 0 of 20 hand labels done
+- ✓ **Lab effect outside confidence interval**: 1 change(s) flip the pick with non-overlapping 95% CIs
+- ✗ **Lab result confirmed in live answers**: not yet: lab cards are simplified; needs a live re-probe after a real listing change
+
+## 2 · What flips it? Lab v2, product story `lab estimate`
+Nike Downshifter 13 (₹3,200) vs ASICS Gel-Contend 9 (₹3,000): same tier, both shortlisted for beginner questions. Feature lines condensed from the live answers; other attributes equal; one change per variant; order shuffled; 20 runs each; 95% bootstrap CI.
+
+| variant                          |   n |   nike_pick_rate |   ci_low |   ci_high |   position_A_rate | verdict                | label        |
+|:---------------------------------|----:|-----------------:|---------:|----------:|------------------:|:-----------------------|:-------------|
+| baseline (as AI describes them)  |  20 |                0 |        0 |         0 |              0.4  | reference              | lab estimate |
+| Nike price −15% (commerce lever) |  20 |                0 |        0 |         0 |              0.45 | no clear effect        | lab estimate |
+| equal price (₹3,000 each)        |  20 |                0 |        0 |         0 |              0.5  | no clear effect        | lab estimate |
+| Nike + joint-protection claim    |  20 |                1 |        1 |         1 |              0.65 | FLIPS the pick to Nike | lab estimate |
+| Nike + stability claim           |  20 |                0 |        0 |         0 |              0.45 | no clear effect        | lab estimate |
+| ASICS without GEL/shock claim    |  20 |                0 |        0 |         0 |              0.5  | no clear effect        | lab estimate |
+
+**Answer:** price does not move the pick; adding a joint-protection / shock-absorption message to Nike's listing flips it. Only use claims the product can back up. Next step: confirm with a live re-probe after a real listing change.
+
+## 2b · Lab v1, commerce levers only (first attempt) `lab estimate`
 Target **Nike Downshifter 13** (shortlisted, rarely picked) vs rival **ASICS GT-1000 12**. Base prices: live probe (median). All other attributes are synthetic and equal at baseline; one changed per variant; order shuffled; 20 runs each; 95% bootstrap CI.
 
 | variant                  |   n |   target_pick_rate |   ci_low |   ci_high |   position_A_rate | verdict                          | label        |

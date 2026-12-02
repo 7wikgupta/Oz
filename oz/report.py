@@ -27,6 +27,19 @@ def build() -> str:
             "`pick_rate_when_shortlisted` = picked #1 ÷ answers that shortlisted the brand.", "",
             _md(svp.head(10)), ""]
 
+    from . import gates, lab2
+
+    g = gates.evaluate(items)
+    out += [f"## Gate status: **{g['grade']}**", ""] + [f"- {'✓' if ok else '✗'} **{n}**: {d}" for n, ok, d in g["checks"]] + [""]
+    s2 = lab2.summary()
+    if not s2.empty:
+        out += [f"## 2 · What flips it? Lab v2, product story {LE}",
+                "Nike Downshifter 13 (₹3,200) vs ASICS Gel-Contend 9 (₹3,000): same tier, both shortlisted for beginner "
+                "questions. Feature lines condensed from the live answers; other attributes equal; one change per variant; "
+                f"order shuffled; {lab2.RUNS} runs each; 95% bootstrap CI.", "", _md(s2), "",
+                "**Answer:** price does not move the pick; adding a joint-protection / shock-absorption message to Nike's "
+                "listing flips it. Only use claims the product can back up. Next step: confirm with a live re-probe after "
+                "a real listing change.", ""]
     pair_f = config.DATA / "lab_pair.json"
     res = lab.results()
     if pair_f.exists() and not res.empty:
@@ -34,7 +47,7 @@ def build() -> str:
         s = lab.summary(res)
         flips = s[s.verdict == "FLIPS the pick"].variant.tolist()
         moves = s[s.verdict.str.startswith("moves toward")].variant.tolist()
-        out += [f"## 2 · What flips it? {LE}",
+        out += [f"## 2b · Lab v1, commerce levers only (first attempt) {LE}",
                 f"Target **{pair['target']['brand']} {pair['target']['model']}** (shortlisted, rarely picked) vs rival "
                 f"**{pair['rival']['brand']} {pair['rival']['model']}**. Base prices: {pair['target']['price_source']}. "
                 f"All other attributes are synthetic and equal at baseline; one changed per variant; order shuffled; "
