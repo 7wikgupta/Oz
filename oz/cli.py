@@ -7,6 +7,7 @@
   python -m oz.cli judge                 # stage 3 (+ exports the blind hand-label sheet)
   python -m oz.cli lab                   # stage 4
   python -m oz.cli report                # writes REPORT.md from memory (no calls)
+  python -m oz.cli site                  # writes docs/data.js for the website (no calls)
 Add --yes only after a human has approved the batch.
 """
 import argparse
@@ -113,9 +114,15 @@ def cmd_report(a):
     print(f"wrote {p}")
 
 
+def cmd_site(a):
+    from . import site
+
+    print(f"wrote {site.write()}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["probe", "verify", "bias", "judge", "lab", "lab2", "status", "report"])
+    ap.add_argument("cmd", choices=["probe", "verify", "bias", "judge", "lab", "lab2", "status", "report", "site"])
     ap.add_argument("--yes", action="store_true", help="human already approved this batch")
     ap.add_argument("--gate-only", action="store_true")
     a = ap.parse_args()

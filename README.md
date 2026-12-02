@@ -75,8 +75,11 @@ cp .env.example .env   # add GEMINI_API_KEY
 python -m oz.cli probe      # gate on 3 questions, then the other 7 (asks before each batch)
 python -m oz.cli verify && python -m oz.cli bias && python -m oz.cli judge && python -m oz.cli lab
 python -m oz.cli report     # writes REPORT.md from memory
+python -m oz.cli site       # writes docs/data.js for the website from memory
 streamlit run app.py
 ```
+**Website:** `docs/index.html` is a static landing page (no build step). Every number on it is read from `docs/data.js`, which `python -m oz.cli site` generates from `data/memory.jsonl`. Open the file locally, or publish it with GitHub Pages (Settings → Pages → Deploy from branch → `main` / `docs`).
+
 `OZ_DRYRUN=1` runs the whole pipeline with fake responses (written to `data/dryrun/`, never shown as results) to test the plumbing for free.
 
 ## Limitations (honest) and the road to a product

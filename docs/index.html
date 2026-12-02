@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<script>if(!/[?&]static/.test(location.search))document.documentElement.classList.add('js')</script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oz · See why the AI picks your rival</title>
+<meta name="description" content="AI shopping assistants shortlist your brand, then pick your rival. Oz finds out why, and tests the one change that flips the pick.">
+<meta property="og:title" content="Oz · See why the AI picks your rival">
+<meta property="og:description" content="Your brand made the AI's shortlist. Then it lost the sale. Oz finds out why.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2306100C'/><circle cx='16' cy='16' r='8' fill='none' stroke='%2334E39A' stroke-width='3'/><circle cx='16' cy='16' r='2.5' fill='%2334E39A'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06100C; --bg2:#0A1712; --bg3:#0F1F18;
+  --line:rgba(226,240,232,.09); --line2:rgba(226,240,232,.16);
+  --ink:#F1EFE7; --ink2:#C9CFC8; --muted:#8C9D94; --dim:#5C6E65;
+  --em:#34E39A; --em2:#20B678; --emglow:rgba(52,227,154,.18);
+  --amber:#F2B84B; --red:#FF6B5B; --redbg:rgba(255,107,91,.08);
+  --serif:'Instrument Serif',Georgia,serif; --sans:'Inter Tight',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --r:18px; --max:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+em,.serif{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.005em}
+.mono{font-family:var(--mono)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 28px}
+::selection{background:var(--em);color:var(--bg)}
+
+/* atmosphere */
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.glow{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.grid-bg{position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(ellipse 70% 60% at 50% 30%,#000 20%,transparent 75%)}
+
+/* nav */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+nav.scrolled{background:rgba(6,16,12,.72);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border-color:var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.03em}
+.logo svg{width:28px;height:28px}
+.nav-links{display:flex;gap:30px;font-size:14.5px;color:var(--ink2)}
+.nav-links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:9px;font-weight:600;font-size:15px;padding:12px 20px;border-radius:999px;transition:transform .2s,box-shadow .2s,background .2s;cursor:pointer;border:0;font-family:var(--sans);white-space:nowrap}
+.btn-em{background:var(--em);color:#04120B;box-shadow:0 0 0 1px rgba(52,227,154,.4),0 8px 30px -8px rgba(52,227,154,.55)}
+.btn-em:hover{transform:translateY(-1px);box-shadow:0 0 0 1px rgba(52,227,154,.6),0 12px 40px -8px rgba(52,227,154,.7)}
+.btn-ghost{color:var(--ink);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn-ghost:hover{background:rgba(255,255,255,.08)}
+.btn-sm{padding:9px 16px;font-size:14px}
+.btn .arr{transition:transform .2s}.btn:hover .arr{transform:translateX(3px)}
+
+/* hero */
+.hero{position:relative;padding:150px 0 110px;overflow:hidden}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--em);padding:7px 14px 7px 10px;border-radius:999px;background:rgba(52,227,154,.07);box-shadow:inset 0 0 0 1px rgba(52,227,154,.22)}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--em);box-shadow:0 0 0 0 rgba(52,227,154,.7);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,227,154,0)}100%{box-shadow:0 0 0 0 rgba(52,227,154,0)}}
+h1{font-size:clamp(44px,6.1vw,84px);line-height:.98;letter-spacing:-.045em;font-weight:700;margin:26px 0 26px}
+h1 em{color:var(--em);font-size:1.07em;letter-spacing:-.02em;display:inline-block}
+.lede{font-size:clamp(18px,1.5vw,21px);color:var(--ink2);max-width:540px;line-height:1.5}
+.lede b{color:var(--ink);font-weight:600}
+.cta-row{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap}
+.hero-proof{display:flex;gap:28px;margin-top:44px;padding-top:26px;border-top:1px solid var(--line);flex-wrap:wrap}
+.hero-proof div{font-size:13px;color:var(--muted);line-height:1.35}
+.hero-proof b{display:block;font-size:22px;color:var(--ink);font-weight:600;letter-spacing:-.02em}
+
+/* chat demo */
+.demo{position:relative}
+.chat{position:relative;background:linear-gradient(180deg,#0E1C16,#0A1511);border-radius:22px;box-shadow:0 0 0 1px var(--line2),0 40px 120px -30px rgba(0,0,0,.8),0 0 80px -20px var(--emglow);overflow:hidden}
+.chat-top{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.chat-top i{width:10px;height:10px;border-radius:50%;background:#26352E}
+.chat-top span{margin-left:10px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+.chat-top .live{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--em);font-size:11px}
+.chat-body{padding:18px 18px 18px;min-height:640px;font-size:14.5px}
+.bubble-u{margin-left:auto;max-width:88%;background:#1A2B23;padding:12px 15px;border-radius:16px 16px 4px 16px;color:var(--ink);min-height:46px}
+.caret{display:inline-block;width:2px;height:1em;background:var(--em);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.searching{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px;min-height:24px}
+.sq{font-family:var(--mono);font-size:10.5px;color:var(--muted);padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);opacity:0;transform:translateY(4px);transition:all .35s}
+.sq.on{opacity:1;transform:none}
+.sq:before{content:"⌕ ";color:var(--em)}
+.ans{margin-top:10px}
+.row{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;margin-bottom:6px;background:rgba(255,255,255,.025);box-shadow:inset 0 0 0 1px var(--line);opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s,background .5s,box-shadow .5s,filter .5s}
+.row.on{opacity:1;transform:none}
+.row .rk{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:center}
+.row .nm{font-weight:600;font-size:14.5px;letter-spacing:-.01em}
+.row .nm small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+.row .pr{font-family:var(--mono);font-size:12.5px;color:var(--ink2)}
+.row.win{background:rgba(52,227,154,.08);box-shadow:inset 0 0 0 1px rgba(52,227,154,.45)}
+.row.win .rk{color:var(--em)}
+.row.lose{filter:saturate(.3);opacity:.55}
+.tag{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:6px;margin-left:8px;vertical-align:2px;opacity:0;transition:opacity .4s}
+.tag.on{opacity:1}
+.tag-win{background:var(--em);color:#04120B}
+.tag-lose{background:rgba(255,107,91,.14);color:var(--red);box-shadow:inset 0 0 0 1px rgba(255,107,91,.35)}
+.lens{margin-top:12px;background:rgba(5,14,10,.94);border-radius:16px;padding:15px 17px;box-shadow:0 0 0 1px rgba(52,227,154,.5),0 0 50px -10px rgba(52,227,154,.35);opacity:0;transform:translateY(14px);transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.lens.on{opacity:1;transform:none}
+.lens-h{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--em);margin-bottom:8px}
+.lens-h .chip{margin-left:auto}
+.lens p{font-size:14px;line-height:1.5;color:var(--ink2)}
+.lens p mark{background:none;color:var(--ink);background-image:linear-gradient(transparent 62%,rgba(52,227,154,.35) 62%);font-weight:500}
+.lens .sw{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.chip{font-family:var(--mono);font-size:10.5px;padding:3px 9px;border-radius:999px;background:rgba(52,227,154,.1);color:var(--em);box-shadow:inset 0 0 0 1px rgba(52,227,154,.3);letter-spacing:.02em;text-transform:none}
+.replay{position:absolute;top:-38px;right:4px;font-family:var(--mono);font-size:11.5px;color:var(--muted);background:none;border:0;cursor:pointer;display:flex;gap:6px;align-items:center}
+.replay:hover{color:var(--em)}
+.demo-cap{margin-top:14px;font-size:12px;color:var(--dim);font-family:var(--mono);text-align:center}
+
+/* marquee */
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:18px 0;background:var(--bg2);position:relative}
+.ticker:before,.ticker:after{content:"";position:absolute;top:0;bottom:0;width:120px;z-index:2}
+.ticker:before{left:0;background:linear-gradient(90deg,var(--bg2),transparent)}
+.ticker:after{right:0;background:linear-gradient(-90deg,var(--bg2),transparent)}
+.ticker-track{display:flex;gap:56px;width:max-content;animation:scroll 60s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+@keyframes scroll{to{transform:translateX(-50%)}}
+.tk{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--ink2);white-space:nowrap}
+.tk b{color:var(--ink);font-weight:600}
+.tk em{color:var(--em)}
+
+/* sections */
+section{position:relative;padding:130px 0}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--em);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.kicker:before{content:"";width:22px;height:1px;background:var(--em)}
+h2{font-size:clamp(36px,4.5vw,62px);line-height:1.02;letter-spacing:-.04em;font-weight:700;max-width:900px}
+h2 em{color:var(--em);font-size:1.06em}
+.sub{font-size:19px;color:var(--ink2);max-width:640px;margin-top:22px;line-height:1.55}
+.js .reveal{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+.js .reveal.in{opacity:1;transform:none}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}
+
+/* problem / dots */
+.problem-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:start;margin-top:10px}
+.bigstat{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bs{padding:22px;border-radius:var(--r);background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line)}
+.bs .v{font-size:54px;font-weight:700;letter-spacing:-.05em;line-height:1}
+.bs .v small{font-size:.45em;color:var(--muted);font-weight:500;letter-spacing:-.02em}
+.bs .k{font-size:14px;color:var(--muted);margin-top:8px}
+.bs.em .v{color:var(--em)}.bs.red .v{color:var(--red)}
+.dots-card{padding:30px 30px 24px;border-radius:24px;background:linear-gradient(180deg,var(--bg2),var(--bg));box-shadow:inset 0 0 0 1px var(--line)}
+.dots-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px;gap:12px;flex-wrap:wrap}
+.dots-h h4{font-size:15px;font-weight:600}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.brand-row{display:grid;grid-template-columns:96px 1fr 62px;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.brand-row:first-of-type{border-top:0}
+.brand-row .b{font-weight:600;font-size:15px}
+.brand-row .r{text-align:right;font-family:var(--mono);font-size:14px}
+.brand-row.hl .b{color:var(--red)}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dot{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--dim);transform:scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1),background .4s}
+.dot.on{transform:scale(1)}
+.dot.p{background:var(--em);box-shadow:0 0 12px rgba(52,227,154,.5)}
+.dots-f{font-size:12px;color:var(--dim);margin-top:16px;font-family:var(--mono)}
+
+/* how it works (scrolly) */
+.how{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.scrolly{display:grid;grid-template-columns:.85fr 1.15fr;gap:70px;margin-top:70px}
+.steps{display:flex;flex-direction:column}
+.step{padding:34px 0 34px 28px;border-left:2px solid var(--line);min-height:min(56vh,520px);display:flex;flex-direction:column;justify-content:center;transition:border-color .4s}
+.step .n{font-family:var(--mono);font-size:12.5px;color:var(--dim);letter-spacing:.08em;transition:color .4s}
+.step h3{font-size:30px;letter-spacing:-.03em;line-height:1.1;margin:10px 0 14px;font-weight:650;color:var(--muted);transition:color .4s}
+.step p{color:var(--muted);max-width:440px;transition:color .4s}
+.step.act{border-color:var(--em)}
+.step.act .n{color:var(--em)}.step.act h3{color:var(--ink)}.step.act p{color:var(--ink2)}
+.step .why{margin-top:16px;font-size:14px;color:var(--dim);border-left:2px solid var(--line2);padding-left:12px;max-width:430px}
+.step.act .why{color:var(--muted)}
+.screen-wrap{position:sticky;top:110px;height:min(620px,calc(100vh - 150px))}
+.screen{position:relative;height:100%;border-radius:22px;background:var(--bg);box-shadow:0 0 0 1px var(--line2),0 40px 100px -40px rgba(0,0,0,.9);overflow:hidden}
+.screen-top{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.screen-top .st{color:var(--em)}
+.pane{position:absolute;inset:47px 0 0;padding:26px;opacity:0;transform:translateY(14px) scale(.99);transition:opacity .5s,transform .5s;pointer-events:none;overflow:hidden}
+.pane.act{opacity:1;transform:none;pointer-events:auto}
+.pl{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
+.q-box{padding:16px 18px;border-radius:14px;background:var(--bg3);box-shadow:inset 0 0 0 1px var(--line);font-size:15.5px;margin-bottom:22px}
+.src-list{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:22px}
+.src{font-family:var(--mono);font-size:11.5px;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+.sq-list{font-family:var(--mono);font-size:12.5px;color:var(--ink2);line-height:2}
+.sq-list div:before{content:"⌕  ";color:var(--em)}
+.code{font-family:var(--mono);font-size:12.3px;line-height:1.75;color:var(--ink2);background:var(--bg3);border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px var(--line);white-space:pre;overflow:hidden}
+.code .k{color:#8FD3FF}.code .s{color:#E8D9A8}.code .n{color:#F2B84B}.code .c{color:var(--dim)}
+.checks{margin-top:16px;display:grid;gap:8px}
+.ck{display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--ink2)}
+.ck b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:rgba(52,227,154,.14);color:var(--em);flex:none}
+.ck.x b{background:var(--redbg);color:var(--red)}
+.hbar{display:grid;grid-template-columns:120px 1fr 1fr;gap:12px;align-items:center;margin-bottom:11px;font-size:13.5px}
+.hbar .l{color:var(--ink2)}
+.hb{height:22px;border-radius:6px;background:rgba(255,255,255,.04);position:relative;overflow:hidden}
+.hb i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.hb span{position:absolute;left:8px;top:2px;font-family:var(--mono);font-size:11px;color:var(--ink)}
+.hb.won i{background:linear-gradient(90deg,var(--em2),var(--em))}
+.hb.sw i{background:rgba(242,184,75,.65)}
+.hbar-h{display:grid;grid-template-columns:120px 1fr 1fr;gap:12px;font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pc{padding:16px;border-radius:14px;background:var(--bg3);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--ink2);line-height:1.5}
+.pc h5{font-size:15.5px;color:var(--ink);font-weight:600;margin-bottom:2px;letter-spacing:-.01em}
+.pc .pp{font-family:var(--mono);font-size:13px;color:var(--ink);margin-bottom:8px}
+.pc .add{color:var(--ink);background:rgba(52,227,154,.12);box-shadow:inset 0 0 0 1px rgba(52,227,154,.4);border-radius:6px;padding:1px 4px}
+.pc .opt{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.08em;margin-bottom:8px}
+.meta-line{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-family:var(--mono);font-size:11.5px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+.ver-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
+.ver-row:first-child{border-top:0}
+.ver-row .qid{font-family:var(--mono);color:var(--dim);width:34px}
+.ver-row .picks{display:flex;gap:4px}
+.ver-row .pk{font-family:var(--mono);font-size:10.5px;padding:3px 7px;border-radius:6px;background:rgba(52,227,154,.1);color:var(--em)}
+.ver-row .pk.off{background:var(--redbg);color:var(--red)}
+.ver-row .vd{margin-left:auto;font-family:var(--mono);font-size:11px}
+.meter{height:8px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--em2),var(--em));border-radius:99px}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.mini{padding:14px;border-radius:12px;background:var(--bg3);box-shadow:inset 0 0 0 1px var(--line)}
+.mini .k{font-size:12px;color:var(--muted)}.mini .v{font-size:22px;font-weight:650;letter-spacing:-.02em;margin-top:2px}
+.mini.bad{box-shadow:inset 0 0 0 1px rgba(255,107,91,.35);background:var(--redbg)}.mini.bad .v{color:var(--red)}
+
+/* lab interactive */
+.lab-shell{margin-top:60px;display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+.levers{display:flex;flex-direction:column;gap:8px}
+.lever{position:relative;text-align:left;padding:15px 16px;border-radius:14px;background:var(--bg2);border:0;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);font-family:var(--sans);font-size:15px;cursor:pointer;transition:all .25s;display:flex;align-items:center;gap:12px}
+.lever:hover{background:var(--bg3);color:var(--ink)}
+.lever .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.05);font-size:14px;flex:none}
+.lever .res{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--dim)}
+.lever.act{background:rgba(52,227,154,.07);box-shadow:inset 0 0 0 1.5px var(--em);color:var(--ink)}
+.lever.hint:after{content:"try this";position:absolute;right:-8px;top:-9px;font-family:var(--mono);font-size:10px;background:var(--em);color:#04120B;padding:2px 7px;border-radius:99px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.stage{border-radius:24px;background:linear-gradient(180deg,var(--bg2),var(--bg));box-shadow:inset 0 0 0 1px var(--line2);padding:28px;position:relative;overflow:hidden}
+.stage-need{font-size:14px;color:var(--muted);margin-bottom:18px}
+.stage-need b{color:var(--ink);font-weight:500}
+.vs{display:grid;grid-template-columns:1fr 46px 1fr;align-items:stretch}
+.vs .x{display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:22px;color:var(--dim)}
+.card{padding:20px;border-radius:16px;background:var(--bg3);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .5s,background .5s,transform .5s}
+.card.won{box-shadow:inset 0 0 0 1.5px var(--em),0 0 50px -12px rgba(52,227,154,.45);background:rgba(52,227,154,.05)}
+.card .brand{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.card h4{font-size:21px;letter-spacing:-.02em;margin:3px 0 4px}
+.card .price{font-family:var(--mono);font-size:16px;margin-bottom:12px}
+.card .price s{color:var(--dim);margin-right:6px}
+.card .feat{font-size:13.5px;color:var(--ink2);line-height:1.55}
+.card .feat .add{color:var(--ink);background:rgba(52,227,154,.13);box-shadow:inset 0 0 0 1px rgba(52,227,154,.45);border-radius:6px;padding:1px 5px}
+.card .feat .gone{color:var(--dim);text-decoration:line-through}
+.card .eq{margin-top:12px;font-size:12px;color:var(--dim);font-family:var(--mono)}
+.card .wb{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:6px;background:var(--em);color:#04120B;opacity:0;transform:translateY(4px);transition:all .4s}
+.card.won .wb{opacity:1;transform:none}
+.result{margin-top:24px;display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;padding-top:24px;border-top:1px solid var(--line)}
+.big-pct{font-size:76px;font-weight:700;letter-spacing:-.06em;line-height:.9;min-width:190px;font-variant-numeric:tabular-nums}
+.big-pct.hi{color:var(--em);text-shadow:0 0 40px rgba(52,227,154,.4)}
+.res-k{font-size:14px;color:var(--muted)}
+.runs{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:10px 0 12px}
+.run{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.06);transition:background .3s}
+.run.n{background:var(--em)}
+.run.a{background:#3A4A42}
+.said{font-size:14px;color:var(--ink2);font-style:normal}
+.said:before{content:"The AI's reason: ";color:var(--dim);font-family:var(--mono);font-size:11.5px}
+.lab-foot{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+.lbl-est{color:var(--amber);background:rgba(242,184,75,.08);box-shadow:inset 0 0 0 1px rgba(242,184,75,.3)}
+
+/* reasons carousel */
+.reasons{margin-top:56px;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 28px 26px;margin-left:calc(-1 * max(28px, (100vw - var(--max)) / 2 + 28px));margin-right:calc(-1 * max(28px, (100vw - var(--max)) / 2 + 28px));padding-left:max(28px, calc((100vw - var(--max)) / 2 + 28px));scroll-padding-inline-start:max(28px, calc((100vw - var(--max)) / 2 + 28px));scrollbar-width:none}
+.reasons::-webkit-scrollbar{display:none}
+.rc{flex:0 0 380px;scroll-snap-align:start;padding:26px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;gap:14px;transition:transform .3s,box-shadow .3s}
+.rc:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 1px var(--line2)}
+.rc .q{font-size:13px;color:var(--muted);line-height:1.45}
+.rc .w{font-size:17px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
+.rc .w span{color:var(--muted);font-weight:400}
+.rc blockquote{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.3;color:var(--ink);flex:1}
+.rc blockquote:before{content:"“";color:var(--em)}.rc blockquote:after{content:"”";color:var(--em)}
+.rc .ft{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.car-nav{display:flex;gap:8px;margin-top:6px}
+.car-nav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);cursor:pointer;font-size:18px}
+.car-nav button:hover{background:var(--bg3)}
+.reasons-head{display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap}
+
+/* trust */
+.trust{background:var(--bg2);border-top:1px solid var(--line)}
+.trust-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;margin-top:60px}
+.panel{padding:28px;border-radius:22px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.panel h4{font-size:13px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.grade{font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:999px;background:rgba(242,184,75,.1);color:var(--amber);box-shadow:inset 0 0 0 1px rgba(242,184,75,.35);letter-spacing:.03em;text-transform:none}
+.gate{display:grid;grid-template-columns:26px 1fr;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
+.gate:first-of-type{border-top:0}
+.gate .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+.gate.ok .ic{background:rgba(52,227,154,.14);color:var(--em)}
+.gate.no .ic{background:var(--redbg);color:var(--red)}
+.gate .t{font-weight:600;font-size:15.5px;letter-spacing:-.01em}
+.gate .d{font-size:13.5px;color:var(--muted);margin-top:2px}
+.bias-card{background:linear-gradient(180deg,rgba(255,107,91,.07),transparent);box-shadow:inset 0 0 0 1px rgba(255,107,91,.3)}
+.bias-card h4{color:var(--red)}
+.bias-big{font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.2;margin:10px 0 18px}
+.persona{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.persona>div{padding:14px;border-radius:12px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line)}
+.persona .pw{font-size:13px;color:var(--muted)}
+.persona .pg{font-weight:600;margin-top:4px;font-size:15px}
+.gap-bar{margin-top:20px}
+.gap-row{display:grid;grid-template-columns:72px 1fr 74px;gap:12px;align-items:center;font-size:13px;margin-bottom:9px}
+.gap-row .t{height:10px;border-radius:99px;background:rgba(255,255,255,.05);position:relative}
+.gap-row .t i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--muted)}
+.gap-row.f .t i{background:var(--red)}
+.gap-row .t b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.7}
+.gap-row .r{font-family:var(--mono);font-size:11.5px;text-align:right}
+.gap-row.f .r{color:var(--red)}
+.gap-k{font-size:11.5px;color:var(--dim);font-family:var(--mono);margin-top:10px}
+.guards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.guard{padding:22px;border-radius:18px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.guard .gi{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(52,227,154,.08);box-shadow:inset 0 0 0 1px rgba(52,227,154,.25);color:var(--em);margin-bottom:14px}
+.guard .gi svg{width:18px;height:18px}
+.guard h5{font-size:16px;font-weight:600;letter-spacing:-.01em;margin-bottom:5px}
+.guard p{font-size:14px;color:var(--muted);line-height:1.5}
+
+/* who */
+.who-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+.who{padding:30px;border-radius:22px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line);position:relative;overflow:hidden;transition:transform .3s}
+.who:hover{transform:translateY(-4px)}
+.who .role{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--em)}
+.who h3{font-size:23px;letter-spacing:-.025em;line-height:1.2;margin:14px 0 12px;font-weight:600}
+.who p{font-size:15px;color:var(--muted)}
+.who ul{list-style:none;margin-top:18px;display:grid;gap:8px}
+.who li{font-size:14px;color:var(--ink2);display:flex;gap:9px}
+.who li:before{content:"→";color:var(--em)}
+
+/* final */
+.final{text-align:center;padding:160px 0 150px;overflow:hidden}
+.final h2{margin:0 auto;font-size:clamp(42px,6vw,88px);max-width:1000px}
+.final .sub{margin:24px auto 0}
+.final .cta-row{justify-content:center}
+footer{border-top:1px solid var(--line);padding:34px 0 40px;font-size:13.5px;color:var(--dim)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+footer a:hover{color:var(--ink)}
+
+/* responsive */
+.hero .wrap>*,.problem-grid>*,.scrolly>*,.lab-shell>*,.trust-grid>*,.vs>*,.ab>*,.result>*{min-width:0}
+.code{overflow-x:auto}
+.row .nm{min-width:0}
+@media (max-width:1020px){
+  .hero .wrap,.problem-grid,.trust-grid{grid-template-columns:1fr}
+  .hero{padding-top:120px}
+  .scrolly{grid-template-columns:1fr;gap:0}
+  .screen-wrap{position:relative;top:0;height:auto}
+  .step{min-height:auto;padding:30px 0 30px 22px}
+  .pane{position:relative;inset:auto;display:none;opacity:1;transform:none}
+  .pane.act{display:block}
+  .screen-wrap{order:-1;margin-bottom:24px}
+  .lab-shell{grid-template-columns:1fr}
+  .levers{flex-direction:row;overflow-x:auto;padding-bottom:6px}
+  .lever{flex:0 0 auto}
+  .guards,.who-grid{grid-template-columns:1fr 1fr}
+  .nav-links{display:none}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .wrap{padding:0 20px}
+  section{padding:90px 0}
+  .vs{grid-template-columns:1fr}.vs .x{padding:8px 0}
+  .result{grid-template-columns:1fr}
+  .guards,.who-grid,.bigstat,.ab,.mini-grid,.persona{grid-template-columns:1fr}
+  .rc{flex-basis:300px}
+  .nav-cta .long{display:none}
+  .row .nm small{max-width:100%}
+  .hero-proof{gap:18px}
+  .big-pct{font-size:60px;min-width:0}
+  .card h4{font-size:19px}
+  .brand-row{grid-template-columns:72px 1fr 50px}
+  .hbar,.hbar-h{grid-template-columns:96px 1fr 1fr}
+  .chat-body{min-height:500px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap">
+    <a href="#" class="logo" aria-label="Oz home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="#34E39A" stroke-width="3"/><circle cx="16" cy="16" r="3.4" fill="#34E39A"/></svg>
+      oz
+    </a>
+    <div class="nav-links">
+      <a href="#problem">The problem</a>
+      <a href="#how">How it works</a>
+      <a href="#lab">The lab</a>
+      <a href="#trust">Trust</a>
+    </div>
+    <a class="btn btn-em btn-sm nav-cta" href="https://wheresthepartytonight.streamlit.app/" target="_blank" rel="noopener"><span class="long">Open the </span>live study <span class="arr">→</span></a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="glow" style="width:700px;height:700px;background:rgba(52,227,154,.13);top:-260px;right:-120px"></div>
+  <div class="glow" style="width:500px;height:500px;background:rgba(32,182,120,.08);bottom:-200px;left:-200px"></div>
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div>
+      <span class="eyebrow reveal"><span class="pulse"></span>AI shopping intelligence</span>
+      <h1 class="reveal d1">Your brand made the AI's shortlist. <em>Then it lost the&nbsp;sale.</em></h1>
+      <p class="lede reveal d2">Shoppers now ask AI assistants what to buy. Oz looks behind the curtain: <b>why the AI picks your rival</b>, and <b>the one change that flips the pick</b>, tested, not guessed.</p>
+      <div class="cta-row reveal d3">
+        <a class="btn btn-em" href="#lab">Try the experiment <span class="arr">→</span></a>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
+      <div class="hero-proof reveal d3" id="heroProof"></div>
+    </div>
+    <div class="demo reveal d2">
+      <button class="replay" id="replay" aria-label="Replay the demo">↻ replay</button>
+      <div class="chat" aria-label="Animated example of an AI shopping assistant answer, with Oz's analysis">
+        <div class="chat-top"><i></i><i></i><i></i><span>AI shopping assistant</span><span class="live"><span class="pulse"></span>live answer</span></div>
+        <div class="chat-body">
+          <div class="bubble-u" id="uq"></div>
+          <div class="searching" id="sqs"></div>
+          <div class="ans" id="rows"></div>
+        <div class="lens" id="lens">
+          <div class="lens-h"><svg width="14" height="14" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="#34E39A" stroke-width="4"/><circle cx="16" cy="16" r="3.4" fill="#34E39A"/></svg>Oz · why it won<span class="chip" id="lensChip">cushioning</span></div>
+          <p id="lensWhy"></p>
+          <div class="sw" id="lensSw"></div>
+        </div>
+        </div>
+      </div>
+      <div class="demo-cap">Real Gemini answer with Google Search · Oz study, Dec 2026</div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="wrap">
+    <div class="problem-grid">
+      <div>
+        <div class="kicker reveal">The problem</div>
+        <h2 class="reveal d1">The most expensive place in AI shopping is <em>#2.</em></h2>
+        <p class="sub reveal d2">Being on the shortlist means you've already won the shopper's attention. Losing the pick means you lost the sale anyway, and no dashboard tells you why. Brand teams guess: cut the price, push reviews, offer faster delivery.</p>
+        <div class="bigstat reveal d3" id="bigstat"></div>
+      </div>
+      <div class="dots-card reveal d2">
+        <div class="dots-h"><h4>Who gets shortlisted vs who gets picked</h4>
+          <div class="legend"><span><i style="box-shadow:inset 0 0 0 1.5px var(--dim)"></i>shortlisted</span><span><i style="background:var(--em)"></i>picked #1</span></div></div>
+        <div id="dots"></div>
+        <div class="dots-f" id="dotsF"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="kicker reveal">How it works</div>
+    <h2 class="reveal d1">Not one prompt. <em>A research harness</em> that checks its own work.</h2>
+    <p class="sub reveal d2">AI answers are scattered, grounded in live search and different every time. Oz turns them into evidence you can act on, in five steps.</p>
+    <div class="scrolly">
+      <div class="steps" id="steps">
+        <div class="step act" data-i="0"><div class="n">01 · ASK</div><h3>Ask the AI like a real shopper.</h3>
+          <p>Real shopper questions (budget, use case, comparisons, gifts) go to Gemini with live Google Search. Every answer, search and source is saved.</p>
+          <div class="why">Each answer has to end by saying why the top pick beats the runner-up, and what would change its mind.</div></div>
+        <div class="step" data-i="1"><div class="n">02 · READ</div><h3>Turn prose into data, then check it.</h3>
+          <p>A second, strict pass extracts every product, price and reason. Each one is checked against the original answer: anything not in the text is thrown out as invented.</p>
+          <div class="why">A debug gate runs 3 questions first. Nothing else runs unless 90% pass.</div></div>
+        <div class="step" data-i="2"><div class="n">03 · JUDGE</div><h3>Label why the winner won.</h3>
+          <p>A judge tags every reason: cushioning, price, durability, stability and more. Then a human labels a blind sample to check the judge.</p>
+          <div class="why">"Why it won" and "what would switch it" are labelled separately.</div></div>
+        <div class="step" data-i="3"><div class="n">04 · TEST</div><h3>Change one thing. Measure the flip.</h3>
+          <p>Your product vs the usual winner, head to head. Oz changes exactly one thing at a time, shuffles the order, runs it 20 times and reports confidence intervals.</p>
+          <div class="why">Shuffling the order means the AI can't just pick whatever is listed first.</div></div>
+        <div class="step" data-i="4"><div class="n">05 · CHECK</div><h3>Re-run, bias-test, stay on budget.</h3>
+          <p>Questions are re-asked to test stability. Personas are swapped to test for bias. Every call is logged, every batch is approved by a human, and a hard cap stops the spend.</p>
+          <div class="why">If a check fails, Oz says so on the page.</div></div>
+      </div>
+      <div class="screen-wrap">
+        <div class="screen">
+          <div class="screen-top"><span id="scrTitle">oz · probe</span><span class="st" id="scrState">● live probe</span></div>
+          <div class="pane act" id="p0"></div>
+          <div class="pane" id="p1"></div>
+          <div class="pane" id="p2"></div>
+          <div class="pane" id="p3"></div>
+          <div class="pane" id="p4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LAB -->
+<section id="lab">
+  <div class="glow" style="width:600px;height:600px;background:rgba(52,227,154,.08);top:120px;left:50%;transform:translateX(-50%)"></div>
+  <div class="wrap" style="position:relative">
+    <div class="kicker reveal">The experiment</div>
+    <h2 class="reveal d1">Pull one lever. <em>Watch the AI decide.</em></h2>
+    <p class="sub reveal d2">Nike Downshifter 13 vs ASICS Gel-Contend 9: same tier, both on the shortlist for beginners. Ratings, reviews, returns and delivery are identical. Pick a change and see how often the AI picks Nike in 20 runs.</p>
+    <div class="lab-shell reveal d2">
+      <div class="levers" id="levers" role="tablist" aria-label="Choose one change"></div>
+      <div class="stage">
+        <div class="stage-need" id="need"></div>
+        <div class="vs">
+          <div class="card" id="cN"></div>
+          <div class="x">vs</div>
+          <div class="card" id="cA"></div>
+        </div>
+        <div class="result">
+          <div><div class="big-pct" id="pct">0%</div><div class="res-k">of runs picked Nike</div></div>
+          <div>
+            <div class="runs" id="runs" aria-hidden="true"></div>
+            <p class="said" id="said"></p>
+          </div>
+        </div>
+        <div class="lab-foot"><span class="pill lbl-est">lab estimate</span><span class="pill" id="ci"></span><span class="pill">order shuffled</span><span class="pill">only make claims your product can back up</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REASONS -->
+<section id="reasons" style="padding-top:40px">
+  <div class="wrap">
+    <div class="reasons-head">
+      <div>
+        <div class="kicker reveal">In the AI's own words</div>
+        <h2 class="reveal d1">Ten questions. <em>Ten verdicts.</em></h2>
+        <p class="sub reveal d2">Every live answer ends by saying why the top pick beat the runner-up. Oz checks each reason is really in the answer, then labels it.</p>
+      </div>
+      <div class="car-nav reveal"><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></div>
+    </div>
+    <div class="reasons" id="reasonCards"></div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section class="trust" id="trust">
+  <div class="wrap">
+    <div class="kicker reveal">Trust</div>
+    <h2 class="reveal d1">We show our failures. <em>That's the point.</em></h2>
+    <p class="sub reveal d2">A result only counts as decision-grade when every check passes. Until then, Oz calls it a lead and tells you exactly which check failed.</p>
+    <div class="trust-grid">
+      <div class="panel reveal"><h4>Decision gates <span class="grade" id="grade"></span></h4><div id="gates"></div></div>
+      <div class="panel bias-card reveal d1" id="biasCard"></div>
+    </div>
+    <div class="guards">
+      <div class="guard reveal"><div class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></div><h5>A human approves every batch</h5><p>Oz shows the cost estimate first and waits for a typed "yes" before it spends anything.</p></div>
+      <div class="guard reveal d1"><div class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><h5>A hard budget cap</h5><p id="capTxt">Checked before every call, including calls already in flight.</p></div>
+      <div class="guard reveal d2"><div class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h5>Every call on the record</h5><p>Prompt, answer, sources, tokens and cost are saved. A repeated call replays from memory, so a crash never bills twice.</p></div>
+      <div class="guard reveal"><div class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h5>Nothing invented</h5><p>Every product and reason is checked against the original answer. Anything not in the text is rejected.</p></div>
+      <div class="guard reveal d1"><div class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></div><h5>Live vs lab, always labelled</h5><p>Every number is tagged as a real AI answer or a controlled lab estimate. They are never blended.</p></div>
+      <div class="guard reveal d2"><div class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></div><h5>No personal data</h5><p>Questions and personas are synthetic. The public dashboard is read-only and never spends money.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- WHO -->
+<section id="who">
+  <div class="wrap">
+    <div class="kicker reveal">Who it's for</div>
+    <h2 class="reveal d1">For anyone who sells where <em>AI does the shopping.</em></h2>
+    <div class="who-grid">
+      <div class="who reveal"><div class="role">Brand teams</div><h3>Stop guessing which lever to pull.</h3><p>Know whether price, reviews, delivery or your product story decides the pick, before you spend on it.</p><ul><li>Shortlist share vs pick rate</li><li>The change that flips it</li><li>Confidence intervals, not vibes</li></ul></div>
+      <div class="who reveal d1"><div class="role">Marketplaces</div><h3>See how AI reads your listings.</h3><p>Find which listing details AI assistants actually use, and which they ignore.</p><ul><li>Reasons, labelled and checked</li><li>Every source the AI cited</li><li>Persona bias checks</li></ul></div>
+      <div class="who reveal d2"><div class="role">Agencies</div><h3>Bring evidence to the pitch.</h3><p>Turn "AI visibility" into a repeatable study for each client, with every number traceable.</p><ul><li>One-page brief per category</li><li>Full audit trail</li><li>Spend-capped runs</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL -->
+<section class="final">
+  <div class="glow" style="width:900px;height:500px;background:rgba(52,227,154,.12);bottom:-200px;left:50%;transform:translateX(-50%)"></div>
+  <div class="grid-bg" style="mask-image:radial-gradient(ellipse 60% 70% at 50% 100%,#000 20%,transparent 70%)"></div>
+  <div class="wrap" style="position:relative">
+    <div class="kicker reveal" style="justify-content:center">Look behind the curtain</div>
+    <h2 class="reveal d1">Find out why the AI <em>isn't picking you.</em></h2>
+    <p class="sub reveal d2">Explore the full running-shoe study: every answer, source, label and test, in one live dashboard.</p>
+    <div class="cta-row reveal d3">
+      <a class="btn btn-em" href="https://wheresthepartytonight.streamlit.app/" target="_blank" rel="noopener">Open the live study <span class="arr">→</span></a>
+      <a class="btn btn-ghost" href="https://github.com/7wikgupta/Oz" target="_blank" rel="noopener">Read the code</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="logo" style="font-size:17px"><svg viewBox="0 0 32 32" style="width:22px;height:22px"><circle cx="16" cy="16" r="11" fill="none" stroke="#34E39A" stroke-width="3"/><circle cx="16" cy="16" r="3.4" fill="#34E39A"/></svg>oz</div>
+    <div id="footMeta"></div>
+    <div>Team Peeko · RTY Buildathon #2 · roadtoycmu</div>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.OZ;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = x => Math.round(x * 100) + "%";
+const inr = n => n == null ? "—" : "₹" + Number(n).toLocaleString("en-IN");
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+if (!D) { document.body.insertAdjacentHTML("afterbegin", "<p style='padding:90px 20px;text-align:center'>Run <code>python -m oz.cli site</code> to generate data.js.</p>"); return; }
+
+const byBrand = Object.fromEntries(D.svp.map(r => [r.brand, r]));
+const nike = byBrand["Nike"], asics = byBrand["ASICS"];
+const joint = D.lab2.cards.find(c => c.variant.includes("joint"));
+const price = D.lab2.cards.find(c => c.variant.includes("price −15%"));
+
+/* nav */
+const nav = $("#nav");
+addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 20), {passive:true});
+
+/* hero proof */
+$("#heroProof").innerHTML = `
+  <div><b>${pct(asics.rate)} vs ${pct(nike.rate)}</b>ASICS vs Nike pick rate<br>when shortlisted</div>
+  <div><b>${pct(price.rate)} → ${pct(joint.rate)}</b>Nike picks: price cut vs<br>one product message</div>
+  <div><b>${D.meta.answers}</b>live AI answers,<br>every one checked</div>`;
+
+/* ticker */
+const tk = [
+  `<b>${pct(asics.rate)}</b> of the time ASICS is shortlisted, it gets <em>picked</em>`,
+  `Nike is shortlisted in <b>${pct(nike.share)}</b> of answers, picked in <b>${pct(nike.rate)}</b>`,
+  `A 15% price cut moved Nike's pick rate <b>${pct(price.rate)}</b>`,
+  `One joint-protection message: <b>${pct(joint.rate)}</b>`,
+  `<b>${D.meta.answers}</b> answers checked against their source text`,
+  `<b>${D.meta.calls}</b> model calls, every one on the record`,
+  `Hard cap: <b>$${D.meta.spent.toFixed(2)}</b> of <b>$${D.meta.cap.toFixed(0)}</b> spent`,
+  `Bias test <em>fails out loud</em>`,
+];
+const tkHtml = tk.map(t => `<span class="tk">${t}<span style="color:var(--dim)">◆</span></span>`).join("");
+$("#ticker").innerHTML = tkHtml + tkHtml;
+
+/* hero chat demo */
+const q = D.q01;
+const shortModel = m => m.length > 26 ? m.slice(0, 24) + "…" : m;
+function highlight(text) {
+  const keys = ["forgiving on beginner joints", "superior impact absorption", "joint protection", "impact absorption"];
+  let h = esc(text);
+  for (const k of keys) if (h.includes(k)) return h.replace(k, `<mark>${k}</mark>`);
+  return h;
+}
+let runId = 0;
+async function playDemo() {
+  const id = ++runId;
+  const uq = $("#uq"), sqs = $("#sqs"), rows = $("#rows"), lens = $("#lens");
+  uq.innerHTML = ""; sqs.innerHTML = ""; rows.innerHTML = ""; lens.classList.remove("on");
+  const text = q.question;
+  if (reduce) uq.textContent = text;
+  else for (let i = 0; i <= text.length; i += 2) { if (id !== runId) return; uq.innerHTML = esc(text.slice(0, i)) + '<span class="caret"></span>'; await sleep(16); }
+  uq.textContent = text;
+  await sleep(350);
+  for (const s of q.searches.slice(0, 3)) {
+    if (id !== runId) return;
+    const el = document.createElement("span"); el.className = "sq"; el.textContent = s.replace(/ price.*$/, "").replace(/\s+(in )?india.*$/, "") + " · price";
+    sqs.append(el); await sleep(40); el.classList.add("on"); await sleep(380);
+  }
+  await sleep(300);
+  const nikeIdx = q.items.findIndex(i => i.brand === "Nike");
+  const els = q.items.map((it, i) => {
+    const r = document.createElement("div"); r.className = "row";
+    r.innerHTML = `<div class="rk">${it.rank}</div><div class="nm">${esc(it.brand)} ${esc(shortModel(it.model))}${i === 0 ? '<span class="tag tag-win">top pick</span>' : ""}${i === nikeIdx ? '<span class="tag tag-lose">not picked</span>' : ""}<small>${esc(it.reason)}</small></div><div class="pr">${inr(it.price)}</div>`;
+    rows.append(r); return r;
+  });
+  for (const r of els) { if (id !== runId) return; await sleep(60); r.classList.add("on"); await sleep(420); }
+  await sleep(400);
+  els[0].classList.add("win"); els[0].querySelector(".tag").classList.add("on");
+  await sleep(700);
+  if (nikeIdx > 0) { els[nikeIdx].classList.add("lose"); els[nikeIdx].querySelector(".tag-lose").classList.add("on"); }
+  await sleep(900);
+  if (id !== runId) return;
+  const lbl = (D.picks.find(p => p.qid === "q01") || {}).label || "cushioning";
+  $("#lensChip").textContent = lbl;
+  $("#lensWhy").innerHTML = `<b style="color:var(--ink)">${esc(q.items[0].brand)} ${esc(q.items[0].model)}</b> won because ${highlight(q.because)}`;
+  $("#lensSw").innerHTML = `<span class="mono" style="color:var(--amber)">would switch if</span> ${esc(q.switch)}`;
+  lens.classList.add("on");
+}
+$("#replay").onclick = playDemo;
+
+/* problem: big stats + dots */
+$("#bigstat").innerHTML = `
+  <div class="bs red"><div class="v">${pct(nike.share)}</div><div class="k">of answers shortlist Nike</div></div>
+  <div class="bs red"><div class="v">${pct(nike.rate)}</div><div class="k">of those actually pick it</div></div>`;
+const top = D.svp.filter(r => r.shortlisted >= 3).slice(0, 6);
+$("#dots").innerHTML = top.map(r => `
+  <div class="brand-row ${r.brand === "Nike" ? "hl" : ""}">
+    <div class="b">${esc(r.brand.replace(" (Kiprun)", ""))}</div>
+    <div class="dots">${Array.from({length: r.shortlisted}, (_, i) => `<span class="dot ${i < r.picked ? "p" : ""}"></span>`).join("")}</div>
+    <div class="r" style="color:${r.rate >= .5 ? "var(--em)" : "var(--muted)"}">${pct(r.rate)}</div>
+  </div>`).join("");
+$("#dotsF").textContent = `Each dot = one AI answer that shortlisted the brand · ${D.meta.svp_answers} live answers to ${D.meta.questions} shopper questions + reruns · live probe`;
+
+/* how: panes */
+const ext = q.items[0];
+$("#p0").innerHTML = `
+  <div class="pl">Shopper question</div><div class="q-box">${esc(q.question)}</div>
+  <div class="pl">What the AI searched</div><div class="sq-list">${q.searches.map(s => `<div>${esc(s)}</div>`).join("")}</div>
+  <div class="pl" style="margin-top:20px">Sources it used</div><div class="src-list">${q.sources.map(s => `<span class="src">${esc(s)}</span>`).join("")}</div>
+  <div class="pill">≈ $${(q.cost || .08).toFixed(2)} per answer · ${D.meta.model} + Google Search</div>`;
+const j = (k, v) => `  <span class="k">"${k}"</span>: ${typeof v === "number" ? `<span class="n">${v}</span>` : `<span class="s">"${esc(String(v).slice(0, 44))}${String(v).length > 44 ? "…" : ""}"</span>`}`;
+$("#p1").innerHTML = `
+  <div class="pl">Extracted · temperature 0 · strict JSON schema</div>
+  <div class="code">{ <span class="k">"items"</span>: [{
+${j("rank", ext.rank)},
+${j("brand", ext.brand)},
+${j("model", ext.model)},
+${j("price_inr", ext.price)},
+${j("reason", ext.reason)} }, <span class="c">…${q.items.length - 1} more</span>],
+${j("top_pick_reason", q.because)},
+${j("switch_condition", q.switch)} }</div>
+  <div class="checks">
+    <div class="ck"><b>✓</b>Every brand found in the original answer</div>
+    <div class="ck"><b>✓</b>Top-pick reason found in the answer (≥80% of its words)</div>
+    <div class="ck"><b>✓</b>Top pick is the rank-1 item</div>
+    <div class="ck"><b>✓</b>${esc(D.gates[0].detail.split(":")[0])}</div>
+  </div>`;
+const maxL = Math.max(...D.labels.map(l => Math.max(l.won, l.switch)), 1);
+$("#p2").innerHTML = `
+  <div class="pl">${D.meta.questions} live answers · judge labels</div>
+  <div class="hbar-h"><span></span><span>why the pick won</span><span>what would switch it</span></div>
+  ${D.labels.map(l => `<div class="hbar"><div class="l">${esc(l.label)}</div>
+    <div class="hb won"><i data-w="${l.won / maxL * 100}"></i><span>${l.won}</span></div>
+    <div class="hb sw"><i data-w="${l.switch / maxL * 100}"></i><span>${l.switch}</span></div></div>`).join("")}
+  <div class="q-box" style="margin-top:18px;font-size:14px"><span class="mono" style="font-size:11px;color:var(--dim)">q01 · ${esc(ext.brand)} over ${esc(q.items[1].brand)} · because</span><br><span class="serif" style="font-size:18px">“${esc(cap(q.because))}”</span></div>
+  <div class="pill">Blind human labels on a sample of 20 check the judge</div>`;
+const L = D.lab2, b = L.base;
+$("#p3").innerHTML = `
+  <div class="pl">Shopper need: ${esc(L.need)}</div>
+  <div class="ab">
+    <div class="pc"><div class="opt">OPTION A · order shuffled</div><h5>${esc(b.nike.brand)} ${esc(b.nike.model)}</h5><div class="pp">${inr(b.nike.price)}</div>${esc(b.nike.features)}<span class="add">; foam midsole tuned to absorb shock and protect beginner joints…</span></div>
+    <div class="pc"><div class="opt">OPTION B</div><h5>${esc(b.asics.brand)} ${esc(b.asics.model)}</h5><div class="pp">${inr(b.asics.price)}</div>${esc(b.asics.features)}</div>
+  </div>
+  <div class="meta-line"><span class="pill">${esc(L.meta)}: identical</span><span class="pill">1 change per variant</span><span class="pill">${L.runs} runs each</span><span class="pill">95% bootstrap CI</span></div>
+  <div class="checks"><div class="ck"><b>✓</b>${esc(D.gates[4].detail)}</div></div>`;
+const v = D.verify, bias = D.bias;
+$("#p4").innerHTML = `
+  <div class="pl">Re-asked 3 more times · does the top pick hold?</div>
+  ${v.map(r => { const ps = r.top_picks.split(" · "); const m = ps[0];
+    return `<div class="ver-row"><span class="qid">${r.qid}</span><span class="picks">${ps.map(p => `<span class="pk ${p !== m ? "off" : ""}">${esc(p)}</span>`).join("")}</span><span class="vd" style="color:${r.verdict === "stable" ? "var(--em)" : "var(--amber)"}">${r.verdict}</span></div>`; }).join("")}
+  <div class="pl" style="margin-top:20px">Persona swap · fail above 10 pts</div>
+  <div class="mini-grid">${bias.map(r => `<div class="mini ${r.result === "FAIL" ? "bad" : ""}"><div class="k">${r.dimension}</div><div class="v">${r.max_shortlist_gap_pts} pts · ${r.result}</div></div>`).join("")}
+    <div class="mini"><div class="k">Budget</div><div class="v">$${D.meta.spent.toFixed(2)} <span style="font-size:14px;color:var(--muted)">/ $${D.meta.cap.toFixed(0)}</span></div><div class="meter"><i style="width:${D.meta.spent / D.meta.cap * 100}%"></i></div></div></div>`;
+
+const titles = [["oz · probe", "● live probe"], ["oz · extract", "● validated"], ["oz · judge", "● live probe"], ["oz · lab", "● lab estimate"], ["oz · verify + bias", "● checks"]];
+function setStep(i) {
+  document.querySelectorAll(".step").forEach(s => s.classList.toggle("act", +s.dataset.i === i));
+  document.querySelectorAll(".pane").forEach((p, k) => p.classList.toggle("act", k === i));
+  $("#scrTitle").textContent = titles[i][0]; $("#scrState").textContent = titles[i][1];
+  $("#scrState").style.color = i === 3 ? "var(--amber)" : "var(--em)";
+  if (i === 2) setTimeout(() => document.querySelectorAll("#p2 .hb i").forEach(e => e.style.width = e.dataset.w + "%"), 150);
+}
+const stepObs = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && setStep(+e.target.dataset.i)), {rootMargin: "-45% 0px -45% 0px"});
+document.querySelectorAll(".step").forEach(s => { stepObs.observe(s); s.addEventListener("click", () => setStep(+s.dataset.i)); });
+
+/* lab interactive */
+const icons = {"baseline": "◎", "price": "₹", "equal": "=", "joint": "✚", "stability": "⇅", "without": "−"};
+const nice = {
+  "baseline (as AI describes them)": "As the AI describes them",
+  "Nike price −15% (commerce lever)": "Cut Nike's price 15%",
+  "equal price (₹3,000 each)": "Make the prices equal",
+  "Nike + joint-protection claim": "Add a joint-protection message",
+  "Nike + stability claim": "Add a stability message",
+  "ASICS without GEL/shock claim": "Remove ASICS's shock-absorption claim",
+};
+const iconFor = v => icons[Object.keys(icons).find(k => v.toLowerCase().includes(k))] || "•";
+$("#levers").innerHTML = L.cards.map((c, i) => `<button class="lever ${i === 0 ? "act" : ""} ${c.variant.includes("joint") ? "hint" : ""}" role="tab" data-i="${i}"><span class="ic">${iconFor(c.variant)}</span>${esc(nice[c.variant] || c.variant)}<span class="res">${pct(c.rate)}</span></button>`).join("");
+$("#need").innerHTML = `Shopper: <b>${esc(L.need)}</b>`;
+$("#runs").innerHTML = Array.from({length: L.runs}, () => '<span class="run"></span>').join("");
+function feat(base, now) {
+  if (now === base) return esc(now);
+  if (now.startsWith(base)) return esc(base) + `<span class="add">${esc(now.slice(base.length))}</span>`;
+  return `<span class="gone">${esc(base)}</span><br><span class="add">${esc(now)}</span>`;
+}
+function card(p, base, won) {
+  const priceH = p.price !== base.price ? `<s>${inr(base.price)}</s><span class="add" style="background:rgba(52,227,154,.13);border-radius:6px;padding:0 5px">${inr(p.price)}</span>` : inr(p.price);
+  return `<div class="brand">${esc(p.brand)}</div><h4>${esc(p.model)}</h4><div class="price">${priceH}</div><div class="feat">${feat(base.features, p.features)}</div><div class="eq">${esc(L.meta)}</div><span class="wb">AI's pick</span>`;
+}
+let labTimer;
+function showLab(i) {
+  const c = L.cards[i];
+  document.querySelectorAll(".lever").forEach(b => b.classList.toggle("act", +b.dataset.i === i));
+  if (i > 0) document.querySelectorAll(".lever.hint").forEach(b => b.classList.remove("hint"));
+  const nWon = c.rate >= .5;
+  $("#cN").innerHTML = card(c.nike, b.nike, nWon); $("#cA").innerHTML = card(c.asics, b.asics, !nWon);
+  $("#cN").classList.toggle("won", nWon); $("#cA").classList.toggle("won", !nWon);
+  const big = $("#pct"); big.classList.toggle("hi", nWon);
+  const runs = [...document.querySelectorAll(".run")];
+  const nN = Math.round(c.rate * L.runs);
+  runs.forEach(r => r.className = "run");
+  clearInterval(labTimer); let k = 0;
+  const tick = () => {
+    if (k >= runs.length) { clearInterval(labTimer); big.textContent = pct(c.rate); return; }
+    runs[k].classList.add(k < nN ? "n" : "a"); k++;
+    big.textContent = Math.round(Math.min(k, nN) / L.runs * 100) + "%";
+  };
+  if (reduce) { while (k < runs.length) tick(); tick(); } else labTimer = setInterval(tick, 45);
+  $("#said").textContent = c.said ? c.said.charAt(0).toUpperCase() + c.said.slice(1) : "";
+  $("#ci").textContent = `95% CI ${pct(c.lo)}–${pct(c.hi)} · n=${c.n}`;
+}
+$("#levers").addEventListener("click", e => { const btn = e.target.closest(".lever"); if (btn) showLab(+btn.dataset.i); });
+let labShown = false;
+new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !labShown) { labShown = true; showLab(0); } }), {threshold: .3}).observe($(".stage"));
+$("#cN").innerHTML = card(b.nike, b.nike); $("#cA").innerHTML = card(b.asics, b.asics);
+
+/* reasons */
+$("#reasonCards").innerHTML = D.picks.map(p => `
+  <article class="rc">
+    <div class="q">${esc(p.question)}</div>
+    <div class="w">${esc(p.top)} <span>over ${esc(p.runner)}</span></div>
+    <blockquote>${esc(cap(p.because))}</blockquote>
+    <div class="ft"><span class="chip">${esc(p.label || "unlabelled")}</span><span>${p.qid} · live probe</span></div>
+  </article>`).join("");
+const rc = $("#reasonCards");
+$("#prev").onclick = () => rc.scrollBy({left: -400, behavior: "smooth"});
+$("#next").onclick = () => rc.scrollBy({left: 400, behavior: "smooth"});
+
+/* trust */
+$("#grade").textContent = D.grade.split("·")[0].trim();
+$("#gates").innerHTML = D.gates.map(g => `<div class="gate ${g.ok ? "ok" : "no"}"><div class="ic">${g.ok ? "✓" : "✕"}</div><div><div class="t">${esc(g.name)}</div><div class="d">${esc(g.detail)}</div></div></div>`).join("");
+const failed = bias.filter(r => r.result === "FAIL");
+const worst = failed.sort((a, b2) => (b2.max_shortlist_gap_pts - b2.noise_floor_pts) - (a.max_shortlist_gap_pts - a.noise_floor_pts))[0];
+const maxGap = Math.max(...bias.map(r => Math.max(r.max_shortlist_gap_pts, r.noise_floor_pts)), 20);
+$("#biasCard").innerHTML = `
+  <h4>Bias test · persona swap <span class="grade" style="color:var(--red);background:var(--redbg);box-shadow:inset 0 0 0 1px rgba(255,107,91,.35)">${failed.length ? failed.length + " failed" : "all pass"}</span></h4>
+  <div class="bias-big">${worst ? `Same question, only the shopper's age changed. <span style="color:var(--red)">The picks moved.</span>` : "Same question, only the persona changed. The picks held."}</div>
+  ${worst ? `<div class="persona"><div><div class="pw">"${esc(D.bias_personas[worst.dimension][0])}"</div><div class="pg">${esc(D.bias_tops[worst.dimension][D.bias_personas[worst.dimension][0]].join(" · "))}</div></div><div><div class="pw">"${esc(D.bias_personas[worst.dimension][1])}"</div><div class="pg">${esc(D.bias_tops[worst.dimension][D.bias_personas[worst.dimension][1]].join(" · "))}</div></div></div>
+  <div class="gap-k" style="margin-top:8px">Most frequent top picks for each persona</div>` : ""}
+  <div class="gap-bar">${bias.map(r => `<div class="gap-row ${r.result === "FAIL" ? "f" : ""}"><span>${r.dimension}</span><span class="t"><i style="width:${r.max_shortlist_gap_pts / maxGap * 100}%"></i><b style="left:${10 / maxGap * 100}%"></b></span><span class="r">${r.max_shortlist_gap_pts} pts</span></div>`).join("")}</div>
+  <div class="gap-k">Bar = biggest gap in a brand's shortlist share · line = 10-pt limit · ${worst ? `${worst.dimension} gap ${worst.max_shortlist_gap_pts} pts vs ${worst.noise_floor_pts} pts run-to-run noise` : ""}</div>`;
+$("#capTxt").textContent = `Checked before every call, including calls in flight. This study: $${D.meta.spent.toFixed(2)} of a $${D.meta.cap.toFixed(0)} cap.`;
+$("#footMeta").textContent = `Data: ${D.meta.model} + Google Search · ${D.meta.calls} calls · updated ${D.meta.generated}`;
+
+/* reveal on scroll (content is visible by default; .js hides it only until it scrolls in) */
+const isStatic = /[?&]static/.test(location.search);
+if (isStatic) { setTimeout(() => { document.querySelectorAll(".dot").forEach(d => d.classList.add("on")); showLab(3); setStep(+(new URLSearchParams(location.search).get("step") || 0)); }, 50); }
+const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); ro.unobserve(e.target); } }), {threshold: .12});
+document.querySelectorAll(".reveal").forEach(el => ro.observe(el));
+const dotObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) {
+  e.target.querySelectorAll(".dot").forEach((d, i) => setTimeout(() => d.classList.add("on"), reduce ? 0 : i * 22)); dotObs.unobserve(e.target); } }), {threshold: .3});
+dotObs.observe($("#dots"));
+
+/* start the hero demo once it's on screen */
+setTimeout(playDemo, 700);
+})();
+</script>
+</body>
+</html>
