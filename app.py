@@ -10,7 +10,7 @@ from oz import analysis, config, judge, lab, memory
 from oz.questions import BIAS_THRESHOLD_PTS, QMAP
 
 from oz import ui
-from oz.ui import BLUE, GRAY
+from oz.ui import AMBER, BLUE, GRAY
 
 LP = "🟢 live probe"
 LE = "🟠 lab estimate"
@@ -18,6 +18,7 @@ LE = "🟠 lab estimate"
 st.set_page_config(page_title="OZ · shortlist intelligence", page_icon="◆", layout="wide")
 ui.inject()
 _recs = memory.load_all()
+_cur = [r for r in _recs if analysis.is_current(r)]  # prompt-v2 records only (older ones stay in memory)
 ui.topbar(config.MODEL, memory.spent_usd(), config.BUDGET_USD, len(_recs))
 ui.landing()
 
@@ -30,18 +31,18 @@ if items.empty:
 def _stage_state():
     from oz.questions import QUESTIONS
 
-    def n(stage):
-        return len([r for r in _recs if r.get("stage") == stage and not r.get("error")])
+    def n(stage, recs=None):
+        return len([r for r in (recs if recs is not None else _cur) if r.get("stage") == stage and not r.get("error")])
 
-    ext = [r for r in _recs if r.get("stage") == "extract" and not r.get("error")]
+    ext = [r for r in _cur if r.get("stage") == "extract" and not r.get("error")]
     parsed = sum(1 for r in ext if isinstance(r.get("parsed"), dict))
     vt = analysis.verify_table(items)
     br = analysis.bias_report(items)
-    lab_n = n("lab")
+    lab_n = n("lab", _recs) + n("lab2", _recs)
     return [
         ("PROBE", f"{n('probe')}/{len(QUESTIONS)} grounded answers", "ok" if n("probe") >= len(QUESTIONS) else "warn"),
         ("EXTRACT", f"{parsed}/{len(ext)} parsed · gate ≥90%", "ok" if ext and parsed / len(ext) >= .9 else "warn"),
-        ("JUDGE", f"{n('judge')} label batches", "ok" if n("judge") else "idle"),
+        ("JUDGE", f"{n('judge') + n('judge_top')} label batches", "ok" if n("judge") else "idle"),
         ("LAB", f"{lab_n} simulated choices", "ok" if lab_n >= 100 else ("warn" if lab_n else "idle")),
         ("VERIFY", (f"{(vt.verdict == 'stable').sum()}/{len(vt)} stable" if not vt.empty else "not run"),
          "idle" if vt.empty else ("ok" if (vt.verdict == "stable").all() else "warn")),
@@ -84,7 +85,8 @@ if not svp.empty and {"Nike", "ASICS"} <= set(svp.brand):
 ui.rail(_stage_state())
 
 with st.sidebar:
-    st.markdown('<div class="oz-brand" style="font-size:.85rem">◆ <b>OZ</b> CONSOLE</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="oz-brand" style="font-size:1rem;margin-bottom:1rem">{ui.LOGO} oz <span class="tag">console</span></div>',
+                unsafe_allow_html=True)
     sp = memory.spent_usd()
     ui.panel("Budget guard", f'<div class="mono" style="font-size:1.4rem">${sp:.3f}</div>'
              f'<div class="oz-s">of ${config.BUDGET_USD:.2f} hard cap · human-approved batches</div>'
@@ -99,7 +101,7 @@ tabs = st.tabs(["Answer", "Shortlist vs pick", "What flips it (lab)", "Probe ans
 
 # ---------------- Answer ----------------
 with tabs[0]:
-    n_src = sum(len(r.get("sources") or []) for r in _recs if r.get("stage") == "probe")
+    n_src = sum(len(r.get("sources") or []) for r in _cur if r.get("stage") == "probe" and not r.get("error"))
     ui.tiles([
         ("answers probed", probe.src_key.nunique(), ui.LIVE()),
         ("products shortlisted", len(probe), ui.LIVE()),
@@ -108,30 +110,24 @@ with tabs[0]:
         ("over-budget items", int(probe.over_budget.sum()), ui.LIVE()),
         ("unstable questions", len(unstable), "marked not sure"),
     ])
-    if pair_f.exists():
-        pair = json.loads(pair_f.read_text())
-        t, r_ = pair["target"], pair["rival"]
-        body = (f'<div class="oz-verdict"><b>{t["brand"]}</b> gets shortlisted. <b>{r_["brand"]}</b> gets picked.</div>'
-                f'<div class="oz-s" style="margin-top:.4rem">TARGET <span class="mono">{t["brand"]} {t["model"]} · '
-                f'₹{t["price"]:,.0f}</span> &nbsp;vs&nbsp; RIVAL <span class="mono">{r_["brand"]} {r_["model"]} · '
-                f'₹{r_["price"]:,.0f}</span> · prices {ui.LIVE()} median · selected automatically: most-picked brand vs '
-                'a frequently shortlisted, rarely picked one</div>')
-        if not lab_sum.empty:
-            flips = lab_sum[lab_sum.verdict == "FLIPS the pick"]
-            moves = lab_sum[lab_sum.verdict.str.startswith("moves toward")]
-            if len(flips):
-                body += ('<div class="oz-verdict" style="margin-top:.7rem">What flips it: ' + ", ".join(
-                    f'<b>{r.variant}</b> → target picked {r.target_pick_rate:.0%} '
-                    f'<span class="mono oz-s">(95% CI {r.ci_low:.0%}–{r.ci_high:.0%})</span>'
-                    for r in flips.itertuples()) + f' {ui.LAB()}</div>')
-            else:
-                body += ('<div class="oz-verdict" style="margin-top:.7rem">No single change clearly flips the pick at '
-                         f'n={lab.RUNS}/variant' + (": " + ", ".join(f"<b>{v}</b>" for v in moves.variant) + " moves it"
-                                                     if len(moves) else "") + f'. {ui.LAB()}</div>')
+    from oz import lab2 as _l2a
+
+    _s2a = _l2a.summary()
+    if not _s2a.empty:
+        _fl = _s2a[_s2a.verdict.str.startswith("FLIPS")]
+        body = ('<div class="oz-verdict"><b>Nike</b> gets shortlisted. <b>ASICS</b> gets picked.</div>'
+                f'<div class="oz-s" style="margin-top:.4rem">Lab pair <span class="mono">Nike Downshifter 13 · '
+                f'₹{_l2a.NIKE["price"]:,}</span> vs <span class="mono">ASICS Gel-Contend 9 · ₹{_l2a.ASICS["price"]:,}</span>'
+                f' · same tier, both shortlisted for beginners · {_l2a.RUNS} runs per change, order shuffled</div>')
+        body += ('<div class="oz-verdict" style="margin-top:.8rem">'
+                 + ("What flips it: " + ", ".join(
+                     f'<b>{r.variant.replace("Nike + ", "")}</b> → Nike picked {r.nike_pick_rate:.0%} '
+                     f'<span class="mono oz-s">(95% CI {r.ci_low:.0%}–{r.ci_high:.0%})</span>' for r in _fl.itertuples())
+                    if len(_fl) else f"No single change clearly flips the pick at n={_l2a.RUNS}")
+                 + f' {ui.LAB()}</div>')
         ui.panel("Finding", body)
-        if not lab_sum.empty:
-            ui.tiles([(r.variant, f"{r.target_pick_rate:.0%}",
-                       f"CI {r.ci_low:.0%}–{r.ci_high:.0%} · {r.verdict}") for r in lab_sum.itertuples()])
+        ui.tiles([(r.variant, f"{r.nike_pick_rate:.0%}", f"Nike picked · CI {r.ci_low:.0%}–{r.ci_high:.0%}")
+                  for r in _s2a.itertuples()])
     report = config.ROOT / "REPORT.md"
     if report.exists():
         with st.expander("One-page report (REPORT.md)", expanded=False):
@@ -280,7 +276,7 @@ with tabs[6]:
         st.altair_chart(alt.Chart(both).mark_bar(cornerRadiusEnd=4, height=10).encode(
             y=alt.Y("label:N", title=None, sort="-x"), x=alt.X("share:Q", axis=alt.Axis(format="%"), title="share of answers"),
             yOffset="what:N",
-            color=alt.Color("what:N", scale=alt.Scale(domain=["why the pick won", "what would switch it"], range=[BLUE, GRAY]),
+            color=alt.Color("what:N", scale=alt.Scale(domain=["why the pick won", "what would switch it"], range=[BLUE, AMBER]),
                             legend=alt.Legend(orient="top", title=None)),
             tooltip=["label", "what", "n", alt.Tooltip("share:Q", format=".0%")]).properties(height=300), width="stretch")
         st.dataframe(t[["qid", "top_brand", "top_model", "runner_brand", "runner_model", "top_pick_reason", "top_label",
@@ -327,7 +323,7 @@ with tabs[6]:
 
 # ---------------- Harness ----------------
 with tabs[7]:
-    st.markdown("""
+    st.markdown(f"""
 **Loop:** PROBE (grounded) → EXTRACT (T=0, JSON schema, validated against raw text) → debug gate (≥90% on 3 questions
 before spending on the rest) → JUDGE (labels + blind human check) → LAB (one-attribute changes, shuffled, 20×, bootstrap) →
 VERIFY (3× reruns, unstable ⇒ *not sure*, over-budget flags) → BIAS (persona swap, fail >10 pts) → REPORT.
@@ -335,7 +331,7 @@ VERIFY (3× reruns, unstable ⇒ *not sure*, over-budget flags) → BIAS (person
 **Memory:** append-only JSONL of every call (prompt, raw output, sources, tokens, cost). Identical calls replay from
 memory, so any stage can resume after a crash without re-billing.
 
-**Guardrails:** per-batch cost estimate + human `yes` · hard budget cap ($4) enforced before every call (including in-flight
+**Guardrails:** per-batch cost estimate + human `yes` · hard budget cap (${config.BUDGET_USD:.0f}) enforced before every call (including in-flight
 calls) · extractions rejected if a brand isn't in the raw answer · every number labelled live probe vs lab estimate ·
 this web app is read-only and never calls the model.
 """)

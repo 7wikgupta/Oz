@@ -1,60 +1,143 @@
-"""Dark ops-console skin for the Streamlit app: CSS, Altair theme, and small HTML components."""
+"""Streamlit skin, matched to the landing site (docs/index.html): dark emerald palette, Inter Tight +
+Instrument Serif + JetBrains Mono, rounded panels. CSS, Altair theme, and small HTML components."""
 import html
 
 import altair as alt
 import streamlit as st
 
-BG, PANEL, LINE, INK, MUTED = "#faf7f2", "#ffffff", "#e8e0d6", "#2e231b", "#645950"
-BLUE, GRAY, AMBER, RED, GREEN = "#c8553d", "#a89a8a", "#b7791f", "#b42318", "#2f7d4f"  # BLUE = terracotta accent
+SITE_URL = "https://7wikgupta.github.io/Oz/"
+REPO_URL = "https://github.com/7wikgupta/Oz"
+
+BG, BG2, BG3 = "#06100C", "#0A1712", "#0F1F18"
+LINE, LINE2 = "rgba(226,240,232,.09)", "rgba(226,240,232,.16)"
+INK, INK2, MUTED, DIM = "#F1EFE7", "#C9CFC8", "#8C9D94", "#5C6E65"
+EM, EM2 = "#34E39A", "#20B678"
+AMBER, RED = "#F2B84B", "#FF6B5B"
+# names the app imports: BLUE = accent, GRAY = neutral series, GREEN = ok
+BLUE, GRAY, GREEN = EM, "#4A5C53", EM
+PANEL = BG2
+
+LOGO = (f'<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" '
+        f'stroke="{EM}" stroke-width="3"/><circle cx="16" cy="16" r="3.4" fill="{EM}"/></svg>')
 
 CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap');
 html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{ background:{BG} !important; color:{INK}; }}
-[data-testid="stAppViewContainer"] {{ background-image: radial-gradient({LINE} 1px, transparent 1px); background-size: 22px 22px; }}
-.block-container {{ padding-top: 1.4rem; max-width: 1400px; }}
-* {{ font-family: 'Inter Tight', 'Inter', sans-serif; }}
-code, .mono, [data-testid="stMetricValue"], pre {{ font-family: 'JetBrains Mono', monospace !important; }}
-h1,h2,h3,h4 {{ color:{INK}; letter-spacing:-.01em; }}
-[data-testid="stSidebar"] {{ background:#f4efe7; border-right:1px solid {LINE}; }}
-.stTabs [data-baseweb="tab-list"] {{ gap:.35rem; border-bottom:none; flex-wrap:wrap; }}
-.stTabs [data-baseweb="tab"] {{ font-size:.85rem; font-weight:500; padding:.4rem .9rem; color:{MUTED};
-  background:{PANEL}; border:1px solid {LINE}; border-radius:999px; }}
-.stTabs [aria-selected="true"] {{ color:#fff !important; background:{INK} !important; border-color:{INK}; }}
-.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display:none; }}
-[data-testid="stExpander"] {{ background:{PANEL}; border:1px solid {LINE}; border-radius:12px; }}
-[data-testid="stAlert"] {{ border-radius:12px; }}
-[data-testid="stDataFrame"] {{ border:1px solid {LINE}; border-radius:12px; overflow:hidden; }}
-.oz-top {{ display:flex; align-items:center; justify-content:space-between; padding:.2rem 0 .8rem; border-bottom:1px solid {LINE}; margin-bottom:1.2rem; }}
-.oz-brand {{ font-weight:700; font-size:1.15rem; letter-spacing:-.01em; }}
-.oz-brand b {{ color:{BLUE}; }}
-.oz-meta {{ font-family:'JetBrains Mono',monospace; font-size:.68rem; color:{MUTED}; }}
-.oz-q {{ font-size:2.4rem; font-weight:600; line-height:1.12; letter-spacing:-.025em; margin:.3rem 0 1.3rem 0; max-width:1050px; }}
-.oz-q span {{ font-family:'Instrument Serif', serif !important; font-style:italic; font-weight:400; color:{BLUE}; }}
+[data-testid="stAppViewContainer"] {{
+  background-image: radial-gradient(ellipse 60% 40% at 85% -5%, rgba(52,227,154,.12), transparent 70%),
+    linear-gradient({LINE} 1px, transparent 1px), linear-gradient(90deg, {LINE} 1px, transparent 1px) !important;
+  background-size: auto, 64px 64px, 64px 64px !important; background-attachment: fixed; }}
+[data-testid="stHeader"] {{ background:transparent !important; }}
+.block-container {{ padding-top: 1.2rem; max-width: 1320px; }}
+html, body, p, li, label, input, textarea, button, [data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"],
+.stTabs button, [data-baseweb="select"] {{ font-family:'Inter Tight', system-ui, sans-serif !important; }}
+code, .mono, [data-testid="stMetricValue"], pre {{ font-family:'JetBrains Mono', monospace !important; }}
+h1,h2,h3,h4,h5 {{ color:{INK} !important; letter-spacing:-.02em; font-family:'Inter Tight', sans-serif !important; }}
+[data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li {{ color:{INK2}; }}
+[data-testid="stMarkdownContainer"] strong {{ color:{INK}; }}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {{ color:{MUTED} !important; }}
+::selection {{ background:{EM}; color:{BG}; }}
+
+/* sidebar */
+[data-testid="stSidebar"] {{ background:{BG2} !important; border-right:1px solid {LINE}; }}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {{ color:{MUTED}; }}
+
+/* tabs as pills (Streamlit >=1.5x uses react-aria: [role=tablist] / [data-testid=stTab]) */
+[role="tablist"] {{ gap:.4rem; border-bottom:none !important; flex-wrap:wrap; box-shadow:none !important; }}
+[data-testid="stTab"], .stTabs [data-baseweb="tab"] {{ font-size:.86rem; font-weight:500; padding:.45rem 1rem !important;
+  color:{MUTED}; background:rgba(255,255,255,.03) !important; border:1px solid {LINE}; border-radius:999px; height:auto;
+  margin:0 !important; transition:all .2s; }}
+[data-testid="stTab"] p {{ color:{MUTED}; font-size:.86rem; }}
+[data-testid="stTab"]:hover {{ border-color:{LINE2}; }} [data-testid="stTab"]:hover p {{ color:{INK}; }}
+[data-testid="stTab"][aria-selected="true"], .stTabs [aria-selected="true"] {{ background:{EM} !important; border-color:{EM};
+  box-shadow:0 6px 24px -8px rgba(52,227,154,.6); }}
+[data-testid="stTab"][aria-selected="true"] p, .stTabs [aria-selected="true"] p {{ color:#04120B !important; font-weight:600; }}
+.react-aria-SelectionIndicator, .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display:none !important; }}
+[role="tabpanel"] {{ padding-top:1.2rem; }}
+
+/* native widgets */
+[data-testid="stExpander"] details {{ background:{BG2}; border:1px solid {LINE} !important; border-radius:14px; }}
+[data-testid="stExpander"] summary:hover {{ color:{EM}; }}
+[data-testid="stAlert"] {{ border-radius:14px; }}
+[data-testid="stDataFrame"] {{ border:1px solid {LINE}; border-radius:14px; overflow:hidden; }}
+[data-testid="stMetric"] {{ background:{BG2}; border:1px solid {LINE}; border-radius:14px; padding:.9rem 1rem; }}
+[data-testid="stForm"] {{ background:{BG2}; border:1px solid {LINE}; border-radius:16px; }}
+.stButton button, [data-testid="stFormSubmitButton"] button {{ border-radius:999px; font-weight:600; }}
+hr {{ border-color:{LINE} !important; }}
+
+/* top bar */
+.oz-top {{ display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.3rem 0 1rem;
+  border-bottom:1px solid {LINE}; margin-bottom:1.6rem; flex-wrap:wrap; }}
+.oz-brand {{ display:flex; align-items:center; gap:.55rem; font-weight:700; font-size:1.25rem; letter-spacing:-.03em; color:{INK}; }}
+.oz-brand .tag {{ font-family:'JetBrains Mono',monospace; font-size:.66rem; font-weight:500; letter-spacing:.08em;
+  text-transform:uppercase; color:{EM}; padding:.2rem .55rem; border-radius:999px; background:rgba(52,227,154,.08);
+  border:1px solid rgba(52,227,154,.25); }}
+.oz-meta {{ font-family:'JetBrains Mono',monospace; font-size:.68rem; color:{DIM}; }}
+.oz-nav {{ display:flex; gap:.5rem; align-items:center; }}
+.oz-link {{ font-size:.85rem; color:{INK2} !important; text-decoration:none !important; padding:.4rem .85rem;
+  border-radius:999px; border:1px solid {LINE2}; background:rgba(255,255,255,.03); }}
+.oz-link:hover {{ color:{INK} !important; background:rgba(255,255,255,.07); }}
+
+/* type */
+.oz-eyebrow {{ font-family:'JetBrains Mono',monospace; font-size:.72rem; color:{EM}; letter-spacing:.12em;
+  text-transform:uppercase; display:flex; align-items:center; gap:.6rem; margin-bottom:.9rem; }}
+.oz-eyebrow:before {{ content:""; width:22px; height:1px; background:{EM}; }}
+.oz-h1 {{ font-size:clamp(2.3rem,4.4vw,3.7rem); font-weight:700; line-height:1.02; letter-spacing:-.045em; max-width:980px;
+  margin:0; color:{INK}; }}
+.oz-h1 em, .oz-h2 em {{ font-family:'Instrument Serif',serif !important; font-style:italic; font-weight:400; color:{EM};
+  letter-spacing:-.01em; }}
+.oz-sub {{ font-size:1.12rem; color:{INK2}; max-width:700px; line-height:1.5; margin:1rem 0 1.3rem; }}
+.oz-h2 {{ font-size:clamp(1.6rem,2.6vw,2.2rem); font-weight:700; letter-spacing:-.035em; margin:2.6rem 0 1rem; color:{INK}; }}
+
+/* tiles & panels */
 .oz-grid {{ display:grid; gap:.75rem; margin-bottom:1rem; }}
-.oz-tile {{ background:{PANEL}; padding:1rem 1.1rem; border:1px solid {LINE}; border-radius:12px; box-shadow:0 1px 2px rgba(46,35,27,.05); }}
+.oz-tile {{ background:{BG2}; padding:1rem 1.1rem; border:1px solid {LINE}; border-radius:16px; }}
 .oz-k {{ font-size:.78rem; color:{MUTED}; }}
-.oz-v {{ font-family:'Inter Tight',sans-serif; font-size:2rem; font-weight:600; letter-spacing:-.03em; color:{INK}; margin:.1rem 0 .15rem; }}
+.oz-v {{ font-size:2rem; font-weight:700; letter-spacing:-.04em; color:{INK}; margin:.1rem 0 .2rem; }}
 .oz-s {{ font-size:.76rem; color:{MUTED}; }}
-.oz-chip {{ display:inline-block; font-family:'JetBrains Mono',monospace; font-size:.62rem; padding:.12rem .5rem;
-  border:1px solid; border-radius:999px; margin-right:.3rem; background:#fff; }}
-.oz-rail {{ display:grid; grid-template-columns: repeat(7, 1fr); gap:.6rem; margin-bottom:1.2rem; }}
-.oz-step {{ background:{PANEL}; padding:.7rem .8rem; border:1px solid {LINE}; border-radius:12px; }}
-.oz-step .n {{ font-family:'JetBrains Mono',monospace; font-size:.68rem; color:{MUTED}; display:flex; align-items:center; gap:.4rem; }}
-.oz-step .t {{ font-size:.92rem; font-weight:600; margin-top:.2rem; }}
+.oz-chip {{ display:inline-block; font-family:'JetBrains Mono',monospace; font-size:.62rem; padding:.14rem .55rem;
+  border:1px solid; border-radius:999px; margin-right:.3rem; background:rgba(255,255,255,.02); }}
+.oz-rail {{ display:grid; grid-template-columns: repeat(7, 1fr); gap:.6rem; margin:1.4rem 0 1.6rem; }}
+.oz-step {{ background:{BG2}; padding:.75rem .85rem; border:1px solid {LINE}; border-radius:14px; }}
+.oz-step .n {{ font-family:'JetBrains Mono',monospace; font-size:.68rem; color:{DIM}; display:flex; align-items:center; gap:.4rem; }}
+.oz-step .t {{ font-size:.95rem; font-weight:600; margin-top:.25rem; color:{INK}; }}
 .oz-step .d {{ font-size:.72rem; color:{MUTED}; }}
 .oz-step .bar {{ width:8px; height:8px; border-radius:50%; display:inline-block; }}
-.oz-panel {{ border:1px solid {LINE}; background:{PANEL}; padding:1.1rem 1.25rem; margin-bottom:1rem; border-radius:12px;
-  box-shadow:0 1px 2px rgba(46,35,27,.05); }}
-.oz-panel h4 {{ font-family:'JetBrains Mono',monospace; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase;
-  color:{MUTED}; margin:0 0 .6rem 0; font-weight:500; padding:0; }}
-.oz-verdict {{ font-size:1.5rem; line-height:1.3; letter-spacing:-.02em; font-weight:600; }}
-.oz-verdict b {{ font-family:'Instrument Serif', serif !important; font-style:italic; font-weight:400; color:{BLUE}; font-size:1.15em; }}
-.oz-log {{ font-family:'JetBrains Mono',monospace; font-size:.66rem; line-height:1.6; color:{MUTED}; max-height:300px; overflow:auto; }}
-.oz-log .st {{ color:{INK}; display:inline-block; width:58px; }}
-.oz-log .ok {{ color:{GREEN}; }} .oz-log .er {{ color:{RED}; }}
-.oz-gauge {{ height:6px; background:{LINE}; margin-top:.5rem; border-radius:999px; overflow:hidden; }}
-.oz-gauge div {{ height:6px; border-radius:999px; }}
+.oz-panel {{ border:1px solid {LINE}; background:{BG2}; padding:1.1rem 1.25rem; margin-bottom:1rem; border-radius:16px; }}
+.oz-panel h4 {{ font-family:'JetBrains Mono',monospace !important; font-size:.66rem; letter-spacing:.1em; text-transform:uppercase;
+  color:{MUTED} !important; margin:0 0 .6rem 0; font-weight:500; padding:0; }}
+.oz-verdict {{ font-size:1.45rem; line-height:1.3; letter-spacing:-.025em; font-weight:650; color:{INK}; }}
+.oz-verdict b {{ font-family:'Instrument Serif', serif !important; font-style:italic; font-weight:400; color:{EM}; font-size:1.15em; }}
+.oz-log {{ font-family:'JetBrains Mono',monospace; font-size:.64rem; line-height:1.65; color:{MUTED}; max-height:300px; overflow:auto; }}
+.oz-log .st {{ color:{INK2}; display:inline-block; width:58px; }}
+.oz-log .ok {{ color:{EM}; }} .oz-log .er {{ color:{RED}; }}
+.oz-gauge {{ height:6px; background:rgba(255,255,255,.06); margin-top:.6rem; border-radius:999px; overflow:hidden; }}
+.oz-gauge div {{ height:6px; border-radius:999px; background:linear-gradient(90deg,{EM2},{EM}); }}
+
+/* hero + brief */
+.oz-hero {{ padding:1.4rem 0 .6rem; }}
+.oz-btn {{ display:inline-flex; align-items:center; gap:.5rem; padding:.7rem 1.2rem; border-radius:999px; font-weight:600;
+  text-decoration:none !important; margin-right:.6rem; font-size:.95rem; }}
+.oz-btn.em {{ background:{EM}; color:#04120B !important; box-shadow:0 8px 30px -8px rgba(52,227,154,.55); }}
+.oz-btn.ghost {{ color:{INK} !important; background:rgba(255,255,255,.04); border:1px solid {LINE2}; }}
+.oz-brief {{ border:1px solid {LINE2}; border-radius:22px; background:linear-gradient(180deg,{BG2},{BG}); padding:1.6rem 1.8rem;
+  box-shadow:0 30px 80px -40px rgba(0,0,0,.9), 0 0 60px -30px rgba(52,227,154,.35); }}
+.oz-brief .row {{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:1.2rem; }}
+.oz-brief .big {{ font-size:2.6rem; font-weight:700; letter-spacing:-.05em; line-height:1.05; color:{INK}; }}
+.oz-brief .big.red {{ color:{RED}; }}
+.oz-brief .lever {{ font-size:.98rem; line-height:1.45; margin-top:.4rem; color:{INK2}; }}
+.oz-brief .lever b {{ color:{INK}; }}
+.oz-check {{ display:flex; gap:.7rem; padding:.5rem 0; border-top:1px solid {LINE}; align-items:baseline; }}
+.oz-check .i {{ width:1.2rem; height:1.2rem; border-radius:50%; display:inline-grid; place-items:center; font-size:.68rem;
+  font-weight:700; flex:none; }}
+.oz-check .n {{ font-weight:600; min-width:270px; color:{INK}; font-size:.92rem; }}
+.oz-banner {{ background:rgba(255,107,91,.08); border:1px solid rgba(255,107,91,.35); color:{RED}; border-radius:12px;
+  padding:.7rem 1rem; margin:1.1rem 0 0; font-size:.9rem; }}
+@media (max-width: 900px) {{
+  .oz-rail {{ grid-template-columns: repeat(2, 1fr); }} .oz-brief .row {{ grid-template-columns:1fr; }}
+  .oz-check {{ flex-wrap:wrap; }} .oz-check .n {{ min-width:0; }}
+}}
 </style>
 """
 
@@ -66,11 +149,12 @@ def inject():
         return {"config": {
             "background": "transparent",
             "view": {"stroke": "transparent"},
-            "axis": {"domainColor": LINE, "gridColor": LINE, "tickColor": LINE, "labelColor": MUTED, "titleColor": MUTED,
-                     "labelFont": "Inter Tight", "titleFont": "Inter Tight", "labelFontSize": 11, "titleFontSize": 10,
+            "axis": {"domainColor": LINE2, "gridColor": LINE, "tickColor": LINE2, "labelColor": MUTED, "titleColor": DIM,
+                     "labelFont": "Inter Tight", "titleFont": "JetBrains Mono", "labelFontSize": 12, "titleFontSize": 10, "labelLimit": 280,
                      "titleFontWeight": 400},
-            "legend": {"labelColor": MUTED, "titleColor": MUTED, "labelFont": "Inter Tight"},
+            "legend": {"labelColor": INK2, "titleColor": MUTED, "labelFont": "Inter Tight", "labelFontSize": 12},
             "text": {"color": INK, "font": "Inter Tight"},
+            "title": {"color": INK, "font": "Inter Tight"},
         }}
 
     alt.themes.register("oz", theme)
@@ -81,30 +165,32 @@ def chip(text, color):
     return f'<span class="oz-chip" style="color:{color};border-color:{color}66">{html.escape(text)}</span>'
 
 
-LIVE = lambda: chip("live probe", GREEN)  # noqa: E731
+LIVE = lambda: chip("live probe", EM)  # noqa: E731
 LAB = lambda: chip("lab estimate", AMBER)  # noqa: E731
 
 
 def topbar(model, spent, cap, n_calls):
-    st.markdown(f"""<div class="oz-top"><div class="oz-brand"><b>●</b> Oz <span class=\"oz-meta\">by Peeko</span></div>
-<div class="oz-meta">market IN · category running shoes · ccy INR · model {html.escape(model)} · calls {n_calls} ·
-spend ${spent:.2f}/{cap:.0f} · read-only console · roadtoycmu</div></div>""", unsafe_allow_html=True)
+    st.markdown(f"""<div class="oz-top">
+<div class="oz-brand">{LOGO} oz <span class="tag">live study</span></div>
+<div class="oz-meta">running shoes · India · {html.escape(model)} + Google Search · {n_calls} calls · ${spent:.2f} of ${cap:.0f} cap · read-only</div>
+<div class="oz-nav"><a class="oz-link" href="{SITE_URL}" target="_blank">What is Oz?</a>
+<a class="oz-link" href="{REPO_URL}" target="_blank">Code</a></div>
+</div>""", unsafe_allow_html=True)
 
 
 def tiles(rows, cols=None):
-    cols = cols or len(rows)
     cells = "".join(f'<div class="oz-tile"><div class="oz-k">{html.escape(k)}</div><div class="oz-v">{v}</div>'
                     f'<div class="oz-s">{s}</div></div>' for k, v, s in rows)
-    st.markdown(f'<div class="oz-grid" style="grid-template-columns:repeat({cols},1fr)">{cells}</div>',
+    st.markdown(f'<div class="oz-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">{cells}</div>',
                 unsafe_allow_html=True)
 
 
 def rail(steps):
     """steps: list of (name, detail, state) where state in ok|warn|fail|idle."""
-    col = {"ok": GREEN, "warn": AMBER, "fail": RED, "idle": GRAY}
+    col = {"ok": EM, "warn": AMBER, "fail": RED, "idle": DIM}
     cells = "".join(
-        f'<div class="oz-step"><div class="n"><span class="bar" style="background:{col[s]}"></span>0{i+1}</div>'
-        f'<div class="t">{html.escape(n.title())}</div><div class="d">{d}</div></div>'
+        f'<div class="oz-step"><div class="n"><span class="bar" style="background:{col[s]};box-shadow:0 0 8px {col[s]}88">'
+        f'</span>0{i+1}</div><div class="t">{html.escape(n.title())}</div><div class="d">{d}</div></div>'
         for i, (n, d, s) in enumerate(steps))
     st.markdown(f'<div class="oz-rail">{cells}</div>', unsafe_allow_html=True)
 
@@ -124,95 +210,43 @@ def log(recs, n=40):
     return '<div class="oz-log">' + "<br>".join(lines) + "</div>"
 
 
-def gauge(frac, color=BLUE):
-    return f'<div class="oz-gauge"><div style="width:{min(frac, 1) * 100:.0f}%;background:{color}"></div></div>'
-
-
-LANDING_CSS = f"""<style>
-.oz-hero {{ padding:2.2rem 0 1.4rem; }}
-.oz-eyebrow {{ font-family:'JetBrains Mono',monospace; font-size:.72rem; color:{BLUE}; letter-spacing:.06em;
-  text-transform:uppercase; margin-bottom:.8rem; }}
-.oz-h1 {{ font-size:3.4rem; font-weight:600; line-height:1.04; letter-spacing:-.035em; max-width:1000px; margin:0; }}
-.oz-h1 span {{ font-family:'Instrument Serif',serif !important; font-style:italic; font-weight:400; color:{BLUE}; }}
-.oz-sub {{ font-size:1.15rem; color:{MUTED}; max-width:760px; line-height:1.5; margin:1rem 0 1.4rem; }}
-.oz-cta {{ display:inline-block; background:{INK}; color:#fff !important; padding:.7rem 1.2rem; border-radius:999px;
-  font-weight:500; text-decoration:none; margin-right:.6rem; }}
-.oz-cta2 {{ display:inline-block; border:1px solid {LINE}; background:#fff; color:{INK} !important; padding:.7rem 1.2rem;
-  border-radius:999px; font-weight:500; text-decoration:none; }}
-.oz-h2 {{ font-size:2rem; font-weight:600; letter-spacing:-.025em; margin:2.2rem 0 1rem; }}
-.oz-h2 span {{ font-family:'Instrument Serif',serif !important; font-style:italic; font-weight:400; color:{BLUE}; }}
-.oz-steps {{ display:grid; grid-template-columns:repeat(4,1fr); gap:.75rem; }}
-.oz-steps .oz-tile p {{ font-size:.85rem; color:{MUTED}; margin:.3rem 0 0; line-height:1.45; }}
-.oz-steps .oz-tile h5 {{ font-size:1.05rem; margin:.4rem 0 0; padding:0; font-weight:600; }}
-.oz-num {{ font-family:'JetBrains Mono',monospace; font-size:.75rem; color:{BLUE}; }}
-.oz-brief {{ border:1px solid {LINE}; border-radius:16px; background:#fff; padding:1.5rem 1.7rem; box-shadow:0 8px 30px rgba(46,35,27,.07); }}
-.oz-brief .row {{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem; margin-top:1rem; }}
-.oz-brief .big {{ font-size:2.3rem; font-weight:600; letter-spacing:-.03em; }}
-</style>"""
+def gauge(frac, color=EM):
+    return f'<div class="oz-gauge"><div style="width:{min(frac, 1) * 100:.0f}%"></div></div>'
 
 
 def landing():
-    st.markdown(LANDING_CSS, unsafe_allow_html=True)
+    """Compact header: the marketing site (docs/) is the front door; this is the evidence room."""
     st.markdown(f"""<div class="oz-hero">
-<div class="oz-eyebrow">For brand &amp; marketplace growth teams · India</div>
-<h1 class="oz-h1">AI shopping agents now pick for your customers. <span>Find out why they pick your rival.</span></h1>
-<div class="oz-sub">Oz asks a real AI shopping assistant what to buy, finds where your brand is <b>shortlisted but loses</b>,
-then runs controlled tests to show which single change (price, returns, reviews or delivery) would win the pick.
-Every number is sourced, re-checked and bias-tested.</div>
-<a class="oz-cta" href="#oz-brief">See the running-shoes study ↓</a>
-<a class="oz-cta2" href="https://github.com/7wikgupta/Oz" target="_blank">How the harness works</a>
-</div>
-<div class="oz-h2">From question <span>to a decision you can act on.</span></div>
-<div class="oz-steps">
-<div class="oz-tile"><div class="oz-num">01 · ASK</div><h5>Probe real AI answers</h5><p>Real shopper questions (budget,
-use-case, comparison, gift) go to Gemini with live Google Search. We save every shortlist, reason and source.</p></div>
-<div class="oz-tile"><div class="oz-num">02 · READ</div><h5>Shortlist vs pick</h5><p>Answers become structured data,
-checked against the raw text. Each answer also says why its top pick beats the runner-up; those reasons are labelled (price, cushioning, durability and so on) and checked by a human.</p></div>
-<div class="oz-tile"><div class="oz-num">03 · TEST</div><h5>What flips the pick</h5><p>Your product vs the usual winner.
-We change one thing at a time, shuffle the order, run it 20 times and report confidence intervals.</p></div>
-<div class="oz-tile"><div class="oz-num">04 · TRUST</div><h5>Verify &amp; guard</h5><p>Reruns flag unstable results as
-"not sure", over-budget picks are flagged, persona swaps test for bias, and a human approves every spend.</p></div>
-</div>
-<div class="oz-h2">The harness, <span>in plain words.</span></div>
-<div class="oz-steps">
-<div class="oz-tile"><div class="oz-num">TOOLS</div><h5>What it can use</h5><p>Gemini with live Google Search to
-answer like a real shopping assistant; a second strict call that turns answers into a table; a judge that tags reasons;
-a stats module for confidence intervals.</p></div>
-<div class="oz-tile"><div class="oz-num">MEMORY</div><h5>What it remembers</h5><p>Every call (prompt, answer, sources,
-cost) goes into one append-only log. Re-running never pays twice, and every number on this page traces back to a call.</p></div>
-<div class="oz-tile"><div class="oz-num">LOOP</div><h5>How it checks itself</h5><p>It tests on 3 questions before
-spending on the rest, rejects any extracted brand that isn't in the raw answer, reruns questions and marks shaky ones
-"not sure", and compares the judge with a human.</p></div>
-<div class="oz-tile"><div class="oz-num">GUARDRAILS</div><h5>What stops it</h5><p>A cost estimate and a human "yes"
-before every batch, a hard spending cap, a persona-swap bias test that fails out loud, and this page is read-only:
-visitors can't make it spend.</p></div>
+<div class="oz-eyebrow">The live study</div>
+<h1 class="oz-h1">Every answer, source and test. <em>Behind the curtain.</em></h1>
+<div class="oz-sub">This is the full evidence behind Oz's running-shoe study: the real AI answers, what Oz extracted and
+checked, the lab experiments, and every check that passed or failed. Read-only: nothing here spends money.</div>
+<a class="oz-btn em" href="#oz-brief">See the brief ↓</a>
+<a class="oz-btn ghost" href="{SITE_URL}" target="_blank">What is Oz? →</a>
 </div>""", unsafe_allow_html=True)
 
 
 def brief(target, rival, short_share, pick_rate, rival_pick_rate, lever_html, gate):
-    col = GREEN if gate["decision_grade"] else AMBER
+    col = EM if gate["decision_grade"] else AMBER
     checks = "".join(
-        f'<div style="display:flex;gap:.6rem;padding:.35rem 0;border-top:1px solid {LINE}">'
-        f'<span style="color:{GREEN if ok else RED};font-weight:700;width:1rem">{"✓" if ok else "✗"}</span>'
-        f'<span style="font-weight:500;min-width:270px">{html.escape(name)}</span>'
-        f'<span class="oz-s" style="font-size:.82rem">{html.escape(detail)}</span></div>'
+        f'<div class="oz-check"><span class="i" style="color:{EM if ok else RED};'
+        f'background:{"rgba(52,227,154,.14)" if ok else "rgba(255,107,91,.12)"}">{"✓" if ok else "✕"}</span>'
+        f'<span class="n">{html.escape(name)}</span><span class="oz-s" style="font-size:.84rem">{html.escape(detail)}</span></div>'
         for name, ok, detail in gate["checks"])
     banner = ""
     if gate["bias_failed"]:
-        banner = (f'<div style="background:#fdecea;border:1px solid #f5c2bd;color:{RED};border-radius:10px;'
-                  f'padding:.6rem .9rem;margin:.9rem 0 0;font-size:.9rem"><b>Bias gate failed.</b> Shortlists shift when '
-                  'only the shopper persona changes (see checks below). Treat this brief as a lead, not a decision, '
-                  'until the gap is inside the noise floor.</div>')
-    st.markdown(f"""<div class="oz-h2" id="oz-brief">Case study: <span>running shoes, India.</span></div>
+        banner = ('<div class="oz-banner"><b>Bias gate failed.</b> Shortlists shift when only the shopper persona changes '
+                  '(see checks below). Treat this brief as a lead, not a decision, until the gap is inside the noise floor.</div>')
+    st.markdown(f"""<div class="oz-h2" id="oz-brief">Case study: <em>running shoes, India.</em></div>
 <div class="oz-brief">
-<div style="display:flex;justify-content:space-between;align-items:center"><div class="oz-eyebrow" style="margin:0">Decision brief · what a customer receives</div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap"><div class="oz-eyebrow" style="margin:0">Decision brief · what a customer receives</div>
 <span class="oz-chip" style="color:{col};border-color:{col};font-size:.7rem">{html.escape(gate["grade"])}</span></div>
-<div class="oz-verdict" style="margin-top:.6rem"><b>{html.escape(target)}</b> makes the AI's shortlist, but <b>{html.escape(rival)}</b> gets the pick.</div>
+<div class="oz-verdict" style="margin-top:.7rem">{html.escape(target)} makes the AI's shortlist, but <b>{html.escape(rival)}</b> gets the pick.</div>
 <div class="row">
 <div><div class="oz-k">{html.escape(target)} shortlisted in</div><div class="big">{short_share:.0%}</div><div class="oz-s">of AI answers {LIVE()}</div></div>
-<div><div class="oz-k">…but picked #1 when shortlisted</div><div class="big">{pick_rate:.0%}</div><div class="oz-s">vs {html.escape(rival)} at {rival_pick_rate:.0%} {LIVE()}</div></div>
-<div><div class="oz-k">What flips it</div><div style="font-size:1rem;line-height:1.45;margin-top:.4rem">{lever_html}</div><div class="oz-s">{LAB()}</div></div>
+<div><div class="oz-k">…but picked #1 when shortlisted</div><div class="big red">{pick_rate:.0%}</div><div class="oz-s">vs {html.escape(rival)} at {rival_pick_rate:.0%} {LIVE()}</div></div>
+<div><div class="oz-k">What flips it</div><div class="lever">{lever_html}</div><div class="oz-s" style="margin-top:.3rem">{LAB()}</div></div>
 </div>{banner}
-<div style="margin-top:1.1rem"><div class="oz-k" style="margin-bottom:.3rem">Gates this brief must pass</div>{checks}</div>
+<div style="margin-top:1.3rem"><div class="oz-k" style="margin-bottom:.3rem">Gates this brief must pass</div>{checks}</div>
 </div>
-<div class="oz-h2">Explore <span>the evidence.</span></div>""", unsafe_allow_html=True)
+<div class="oz-h2">Explore <em>the evidence.</em></div>""", unsafe_allow_html=True)
