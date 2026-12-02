@@ -126,3 +126,77 @@ def log(recs, n=40):
 
 def gauge(frac, color=BLUE):
     return f'<div class="oz-gauge"><div style="width:{min(frac, 1) * 100:.0f}%;background:{color}"></div></div>'
+
+
+LANDING_CSS = f"""<style>
+.oz-hero {{ padding:2.2rem 0 1.4rem; }}
+.oz-eyebrow {{ font-family:'JetBrains Mono',monospace; font-size:.72rem; color:{BLUE}; letter-spacing:.06em;
+  text-transform:uppercase; margin-bottom:.8rem; }}
+.oz-h1 {{ font-size:3.4rem; font-weight:600; line-height:1.04; letter-spacing:-.035em; max-width:1000px; margin:0; }}
+.oz-h1 span {{ font-family:'Instrument Serif',serif !important; font-style:italic; font-weight:400; color:{BLUE}; }}
+.oz-sub {{ font-size:1.15rem; color:{MUTED}; max-width:760px; line-height:1.5; margin:1rem 0 1.4rem; }}
+.oz-cta {{ display:inline-block; background:{INK}; color:#fff !important; padding:.7rem 1.2rem; border-radius:999px;
+  font-weight:500; text-decoration:none; margin-right:.6rem; }}
+.oz-cta2 {{ display:inline-block; border:1px solid {LINE}; background:#fff; color:{INK} !important; padding:.7rem 1.2rem;
+  border-radius:999px; font-weight:500; text-decoration:none; }}
+.oz-h2 {{ font-size:2rem; font-weight:600; letter-spacing:-.025em; margin:2.2rem 0 1rem; }}
+.oz-h2 span {{ font-family:'Instrument Serif',serif !important; font-style:italic; font-weight:400; color:{BLUE}; }}
+.oz-steps {{ display:grid; grid-template-columns:repeat(4,1fr); gap:.75rem; }}
+.oz-steps .oz-tile p {{ font-size:.85rem; color:{MUTED}; margin:.3rem 0 0; line-height:1.45; }}
+.oz-steps .oz-tile h5 {{ font-size:1.05rem; margin:.4rem 0 0; padding:0; font-weight:600; }}
+.oz-num {{ font-family:'JetBrains Mono',monospace; font-size:.75rem; color:{BLUE}; }}
+.oz-brief {{ border:1px solid {LINE}; border-radius:16px; background:#fff; padding:1.5rem 1.7rem; box-shadow:0 8px 30px rgba(46,35,27,.07); }}
+.oz-brief .row {{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem; margin-top:1rem; }}
+.oz-brief .big {{ font-size:2.3rem; font-weight:600; letter-spacing:-.03em; }}
+</style>"""
+
+
+def landing():
+    st.markdown(LANDING_CSS, unsafe_allow_html=True)
+    st.markdown(f"""<div class="oz-hero">
+<div class="oz-eyebrow">For brand &amp; marketplace growth teams · India</div>
+<h1 class="oz-h1">AI shopping agents now pick for your customers. <span>Find out why they pick your rival.</span></h1>
+<div class="oz-sub">Oz asks a real AI shopping assistant what to buy, finds where your brand is <b>shortlisted but loses</b>,
+then runs controlled tests to show which single change (price, returns, reviews or delivery) would win the pick.
+Every number is sourced, re-checked and bias-tested.</div>
+<a class="oz-cta" href="#oz-brief">See the running-shoes study ↓</a>
+<a class="oz-cta2" href="https://github.com/7wikgupta/Oz" target="_blank">How the harness works</a>
+</div>
+<div class="oz-h2">From question <span>to a decision you can act on.</span></div>
+<div class="oz-steps">
+<div class="oz-tile"><div class="oz-num">01 · ASK</div><h5>Probe real AI answers</h5><p>Real shopper questions (budget,
+use-case, comparison, gift) go to Gemini with live Google Search. We save every shortlist, reason and source.</p></div>
+<div class="oz-tile"><div class="oz-num">02 · READ</div><h5>Shortlist vs pick</h5><p>Answers become structured data,
+checked against the raw text. Each reason is labelled (price, cushioning, reviews and so on) and checked by a human.</p></div>
+<div class="oz-tile"><div class="oz-num">03 · TEST</div><h5>What flips the pick</h5><p>Your product vs the usual winner.
+We change one thing at a time, shuffle the order, run it 20 times and report confidence intervals.</p></div>
+<div class="oz-tile"><div class="oz-num">04 · TRUST</div><h5>Verify &amp; guard</h5><p>Reruns flag unstable results as
+"not sure", over-budget picks are flagged, persona swaps test for bias, and a human approves every spend.</p></div>
+</div>
+<div class="oz-h2">The harness, <span>in plain words.</span></div>
+<div class="oz-steps">
+<div class="oz-tile"><div class="oz-num">TOOLS</div><h5>What it can use</h5><p>Gemini with live Google Search to
+answer like a real shopping assistant; a second strict call that turns answers into a table; a judge that tags reasons;
+a stats module for confidence intervals.</p></div>
+<div class="oz-tile"><div class="oz-num">MEMORY</div><h5>What it remembers</h5><p>Every call (prompt, answer, sources,
+cost) goes into one append-only log. Re-running never pays twice, and every number on this page traces back to a call.</p></div>
+<div class="oz-tile"><div class="oz-num">LOOP</div><h5>How it checks itself</h5><p>It tests on 3 questions before
+spending on the rest, rejects any extracted brand that isn't in the raw answer, reruns questions and marks shaky ones
+"not sure", and compares the judge with a human.</p></div>
+<div class="oz-tile"><div class="oz-num">GUARDRAILS</div><h5>What stops it</h5><p>A cost estimate and a human "yes"
+before every batch, a hard spending cap, a persona-swap bias test that fails out loud, and this page is read-only:
+visitors can't make it spend.</p></div>
+</div>""", unsafe_allow_html=True)
+
+
+def brief(target, rival, short_share, pick_rate, rival_pick_rate, lever_line):
+    st.markdown(f"""<div class="oz-h2" id="oz-brief">Case study: <span>running shoes, India.</span></div>
+<div class="oz-brief">
+<div class="oz-eyebrow">Decision brief · what a customer receives</div>
+<div class="oz-verdict"><b>{html.escape(target)}</b> makes the AI's shortlist, but <b>{html.escape(rival)}</b> gets the pick.</div>
+<div class="row">
+<div><div class="oz-k">{html.escape(target)} shortlisted in</div><div class="big">{short_share:.0%}</div><div class="oz-s">of AI answers {LIVE()}</div></div>
+<div><div class="oz-k">…but picked #1 when shortlisted</div><div class="big">{pick_rate:.0%}</div><div class="oz-s">vs {html.escape(rival)} at {rival_pick_rate:.0%} {LIVE()}</div></div>
+<div><div class="oz-k">So what loses the pick?</div><div style="font-size:1rem;line-height:1.45;margin-top:.4rem">{lever_line}</div><div class="oz-s">{LAB()} head-to-head + {LIVE()} reasons</div></div>
+</div></div>
+<div class="oz-h2">Explore <span>the evidence.</span></div>""", unsafe_allow_html=True)

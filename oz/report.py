@@ -39,7 +39,12 @@ def build() -> str:
                 f"**{pair['rival']['brand']} {pair['rival']['model']}**. Base prices: {pair['target']['price_source']}. "
                 f"All other attributes are synthetic and equal at baseline; one changed per variant; order shuffled; "
                 f"{lab.RUNS} runs each; 95% bootstrap CI.", "", _md(s), "",
-                "**Answer:** " + (f"{', '.join(flips)} flips the pick." if flips else
+                "**Answer:** " + (f"On price, rating, returns and delivery alone the agent already picks "
+                                  f"{pair['target']['brand']} {s.iloc[0].target_pick_rate:.0%} of the time, so none of these "
+                                  f"levers explains the lost pick. In live answers {pair['rival']['brand']} wins on product "
+                                  f"evidence (see judge labels below): the next test is the product story, not the price tag."
+                                  if s.iloc[0].ci_low >= 0.5 else
+                                  f"{', '.join(flips)} flips the pick." if flips else
                                   (f"No single change flips it; {', '.join(moves)} moves it." if moves else
                                    "No single change clearly flips or moves it at n=20 (not sure).")), ""]
 

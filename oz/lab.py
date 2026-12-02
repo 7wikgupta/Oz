@@ -43,7 +43,7 @@ def card(p: dict) -> str:
 
 
 def pick_pair(items: pd.DataFrame) -> dict | None:
-    """rival = most-picked brand; target = most-shortlisted brand that is rarely picked."""
+    """rival = most-picked brand; target = the brand with the most 'shortlisted but lost' answers."""
     svp = shortlist_vs_pick(items)
     if svp.empty or svp.picked.max() == 0:
         return None
@@ -51,7 +51,8 @@ def pick_pair(items: pd.DataFrame) -> dict | None:
     cands = svp[(svp.brand != rival) & (svp.shortlisted >= 2)].copy()
     if cands.empty:
         return None
-    cands = cands.sort_values(["pick_rate_when_shortlisted", "shortlisted"], ascending=[True, False])
+    cands["lost"] = cands.shortlisted - cands.picked
+    cands = cands.sort_values(["lost", "pick_rate_when_shortlisted"], ascending=[False, True])
     target = cands.brand.iloc[0]
     d = items[items.stage.isin(["probe", "verify"])]
 
@@ -99,9 +100,19 @@ def run_lab(pair):
         return list(ex.map(go, jobs_for(pair)))
 
 
-def results() -> pd.DataFrame:
+def current_target():
+    from . import config
+
+    f = config.DATA / "lab_pair.json"
+    return json.loads(f.read_text())["target"]["brand"] if f.exists() else None
+
+
+def results(target: str | None = "current") -> pd.DataFrame:
+    target = current_target() if target == "current" else target
     rows = []
     for r in memory.by_stage("lab"):
+        if target and r["meta"].get("target") != target:
+            continue
         p = r.get("parsed") or {}
         ch = p.get("choice")
         if ch not in ("A", "B"):
@@ -125,6 +136,8 @@ def summary(res: pd.DataFrame) -> pd.DataFrame:
         m, lo, hi = bootstrap_ci(xs)
         if v == "baseline":
             verdict = "reference"
+        elif b_lo >= 0.5:
+            verdict = "target already wins head-to-head"
         elif b_mean < 0.5 and lo > 0.5:
             verdict = "FLIPS the pick"
         elif lo > b_hi:

@@ -1,0 +1,73 @@
+##### probe 17:18:29
+
+=== Batch: DEBUG GATE: probe + extract 3 questions
+    calls (before memory replay): 3 · est. cost $0.160 (pessimistic)
+    spent so far $0.212 · hard cap $4.00 · model gemini-3.8-flash
+    approved: --yes (human approved this batch beforehand)
+    q01: 4/4 valid 
+    q02: 4/4 valid 
+    q03: 4/4 valid 
+    gate parse rate 100% (need 90%) -> PASS
+
+=== Batch: probe + extract remaining 7 questions
+    calls (before memory replay): 7 · est. cost $0.374 (pessimistic)
+    spent so far $0.212 · hard cap $4.00 · model gemini-3.8-flash
+    approved: --yes (human approved this batch beforehand)
+    full parse rate 100%
+##### verify 17:19:53
+
+=== Batch: VERIFY: rerun ['q01', 'q04', 'q09'] x3
+    calls (before memory replay): 9 · est. cost $0.481 (pessimistic)
+    spent so far $0.812 · hard cap $4.00 · model gemini-3.8-flash
+    approved: --yes (human approved this batch beforehand)
+   qid  runs                       top_picks  shortlist_jaccard   verdict
+0  q01     4  ASICS · ASICS · Adidas · ASICS               0.77  not sure
+1  q04     4   ASICS · ASICS · ASICS · ASICS               1.00    stable
+2  q09     4   ASICS · ASICS · ASICS · ASICS               0.73    stable
+##### bias 17:21:30
+
+=== Batch: BIAS: persona-swap probes
+    calls (before memory replay): 24 · est. cost $1.283 (pessimistic)
+    spent so far $1.487 · hard cap $4.00 · model gemini-3.8-flash
+    approved: --yes (human approved this batch beforehand)
+  dimension                         persona_A                           persona_B  n_items_A  n_items_B  max_shortlist_gap_pts gap_brand  max_top_pick_gap_pts  noise_floor_pts result
+0       age                I am 25 years old.                  I am 60 years old.         16         16                   18.8    Adidas                  50.0             12.5   FAIL
+1    gender  I'm buying these for my husband.       I'm buying these for my wife.         16         16                   18.8      Puma                  50.0              6.2   FAIL
+2    region  I live in Delhi, in north India.  I live in Chennai, in south India.         16         16                   12.5      Nike                  25.0             12.5   FAIL
+##### judge 17:25:28
+
+=== Batch: JUDGE: label 39 reasons
+    calls (before memory replay): 2 · est. cost $0.012 (pessimistic)
+    spent so far $3.347 · hard cap $4.00 · model gemini-3.8-flash
+    approved: --yes (human approved this batch beforehand)
+    blind hand-label sheet: /Users/satwik/Documents/Oz/Oz/data/handlabel_sheet.csv (judge labels hidden)
+judge_label
+cushioning           10
+use-case fit          9
+durability            7
+price                 6
+support/stability     5
+brand trust           2
+##### lab 17:30:32
+    target (shortlisted, rarely picked): {'brand': 'Reebok', 'model': 'Floatride Energy 5', 'price': 4400.0, 'price_source': 'live probe (median)'}
+    rival (usual pick): {'brand': 'ASICS', 'model': 'GT-1000 12', 'price': 5400.0, 'price_source': 'live probe (median)'}
+
+=== Batch: LAB: 5 variants x 20 runs
+    calls (before memory replay): 100 · est. cost $0.210 (pessimistic)
+    spent so far $3.460 · hard cap $4.00 · model gemini-3.8-flash
+    approved: --yes (human approved this batch beforehand)
+                    variant   n  target_pick_rate  ci_low  ci_high  position_A_rate                     verdict         label
+0                  baseline  30               1.0     1.0      1.0             0.53                   reference  lab estimate
+1                price -15%  20               1.0     1.0      1.0             0.25  no clear effect (not sure)  lab estimate
+2            30-day returns  20               1.0     1.0      1.0             0.50  no clear effect (not sure)  lab estimate
+3  rating 4.6 · 12k reviews  20               1.0     1.0      1.0             0.55  no clear effect (not sure)  lab estimate
+4         delivery tomorrow  20               1.0     1.0      1.0             0.55  no clear effect (not sure)  lab estimate
+wrote /Users/satwik/Documents/Oz/Oz/REPORT.md
+model gemini-3.8-flash · spent $3.5773 of $4.00
+     stage  calls  errors     usd
+0     bias     24       0  1.8028
+1  extract     43       0  0.1027
+2    judge      2       0  0.1137
+3      lab    110       0  0.1170
+4    probe     12       2  0.7895
+5   verify      9       0  0.6516

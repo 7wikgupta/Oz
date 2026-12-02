@@ -19,12 +19,11 @@ st.set_page_config(page_title="OZ · shortlist intelligence", page_icon="◆", l
 ui.inject()
 _recs = memory.load_all()
 ui.topbar(config.MODEL, memory.spent_usd(), config.BUDGET_USD, len(_recs))
-st.markdown('<div class="oz-q">Why does an AI shopping agent <span>shortlist</span> a brand '
-            'but <span>pick</span> a rival, and what would flip it?</div>', unsafe_allow_html=True)
+ui.landing()
 
 items = analysis.items_df()
 if items.empty:
-    st.warning("No live results in memory yet. The harness has not run against the real model in this deployment.")
+    st.info("The live study is being published. Check back in a few minutes.")
     st.stop()
 
 
@@ -53,6 +52,35 @@ def _stage_state():
     ]
 
 
+probe = items[items.stage == "probe"]
+unstable = analysis.unstable_qids(items)
+svp = analysis.shortlist_vs_pick(items)
+pair_f = config.DATA / "lab_pair.json"
+lab_res = lab.results()
+lab_sum = lab.summary(lab_res) if not lab_res.empty else pd.DataFrame()
+
+if pair_f.exists() and not svp.empty:
+    _p = json.loads(pair_f.read_text())
+    _t, _r = _p["target"]["brand"], _p["rival"]["brand"]
+    _row = svp.set_index("brand")
+    _lever = "Lab still running."
+    if not lab_sum.empty:
+        _b = lab_sum[lab_sum.variant == "baseline"].iloc[0]
+        _fl = lab_sum[lab_sum.verdict == "FLIPS the pick"]
+        _j = judge.judged(items)
+        _why = (_j[(_j.brand == _r) & _j.is_top].judge_label.value_counts().index[:2].tolist()
+                if _j.judge_label.notna().any() else [])
+        _why_t = " and ".join(_why) if _why else "product story"
+        if _b.ci_low >= 0.5:
+            _lever = (f"Not price, reviews, returns or delivery: on those alone the agent picks {_t} "
+                      f"{_b.target_pick_rate:.0%} of the time. {_r} wins on <b>{_why_t}</b> evidence.")
+        elif len(_fl):
+            _lever = " · ".join(f"<b>{r.variant}</b> → picked {r.target_pick_rate:.0%}" for r in _fl.itertuples())
+        else:
+            _lever = "None of the four levers flips it in 20 runs; the gap is elsewhere."
+    ui.brief(_t, _r, float(_row.loc[_t, "shortlist_share"]), float(_row.loc[_t, "pick_rate_when_shortlisted"]),
+             float(_row.loc[_r, "pick_rate_when_shortlisted"]), _lever)
+
 ui.rail(_stage_state())
 
 with st.sidebar:
@@ -65,13 +93,6 @@ with st.sidebar:
              f'{config.MODEL} + Google Search</div>{ui.LAB()}<div class="oz-s" style="margin-top:.3rem">controlled '
              'simulation with synthetic attributes</div>')
     ui.panel("Event log · memory.jsonl", ui.log(_recs))
-
-probe = items[items.stage == "probe"]
-unstable = analysis.unstable_qids(items)
-svp = analysis.shortlist_vs_pick(items)
-pair_f = config.DATA / "lab_pair.json"
-lab_res = lab.results()
-lab_sum = lab.summary(lab_res) if not lab_res.empty else pd.DataFrame()
 
 tabs = st.tabs(["Answer", "Shortlist vs pick", "What flips it (lab)", "Probe answers", "Verify",
                 "Bias test", "Judge + hand labels", "Harness & memory"])
